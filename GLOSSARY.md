@@ -1,107 +1,107 @@
 # Visconde
 
-Aplicativo local que usa um agente de código, com a assinatura do próprio usuário, para interpretar um repositório e apresentá-lo como um mapa navegável de comportamentos, relações e código.
+A local app that uses a coding agent, on the user's own subscription, to interpret a repository and present it as a navigable map of behaviors, relations and code.
 
-## Análise
+## Analysis
 
-**Análise**:
-Investigação do repositório feita pelo agente a pedido do usuário. A primeira análise produz o overview; as seguintes aprofundam ou revalidam regiões.
-_Avoid_: Scan, indexação
+**Analysis**:
+Investigation of the repository done by the agent at the user's request. The first analysis produces the overview; later ones deep-dive into or revalidate regions.
+_Avoid_: Scan, indexing
 
 **Overview**:
-Resultado da primeira análise. Apresenta as principais responsabilidades, pontos de entrada e relações do projeto, com referências ao código e com as regiões não investigadas identificadas.
-_Avoid_: Resumo, análise completa
+Result of the first analysis. Presents the project's main responsibilities, entry points and relations, with code references and with the uninvestigated regions identified.
+_Avoid_: Summary, full analysis
 
-**Aprofundamento**:
-Análise de um bloco já presente no mapa, pedida explicitamente pelo usuário, que acrescenta detalhe técnico sem perder a ligação com o bloco de origem. É recursivo: um bloco de um aprofundamento também pode ser aprofundado, até chegar ao código.
-_Avoid_: Drill-down, expansão automática
+**Deep dive**:
+Analysis of a block already on the map, explicitly requested by the user, that adds technical detail while keeping the link to the origin block. It is recursive: a block in a deep dive can be deep-dived into as well, down to the code.
+_Avoid_: Drill-down, automatic expansion
 
-**Região não investigada**:
-Bloco que representa uma parte do repositório que o mapa reconhece existir, mas que o agente ainda não leu o suficiente para descrever. É um estado do bloco, não um elemento à parte: quando o agente investiga a região, o bloco mantém a identidade, deixa de ser não investigado e pode ganhar blocos dentro dele.
-_Avoid_: Lacuna, parte desconhecida
+**Uninvestigated region**:
+Block representing a part of the repository that the map knows exists but that the agent has not read enough to describe. It is a state of the block, not a separate element: when the agent investigates the region, the block keeps its identity, stops being uninvestigated and may gain blocks inside it.
+_Avoid_: Gap, unknown part
 
-**Contestação**:
-Texto do usuário associado a um bloco ou relação, apontando uma interpretação que considera errada. O agente confere o código e revisa o mapa.
-_Avoid_: Correção manual, feedback
+**Challenge**:
+User text attached to a block or relation, pointing out an interpretation they consider wrong. The agent checks the code and revises the map.
+_Avoid_: Manual correction, feedback
 
-## Mapa
+## Map
 
-**Mapa**:
-Representação do repositório produzida pelo agente e guardada pelo aplicativo. Contém blocos, relações e referências de código, vistos por diferentes visões.
-_Avoid_: Diagrama, grafo, gráfico
+**Map**:
+Representation of the repository produced by the agent and stored by the app. It holds blocks, relations and code references, seen through different views.
+_Avoid_: Diagram, graph, chart
 
-**Visão**:
-Forma de olhar o repositório num nível de detalhe. Cada visão vive em documentos próprios do mapa, ligados por referências cruzadas.
-_Avoid_: Segundo mapa, aba
+**View**:
+A way of looking at the repository at one level of detail. Each view lives in its own map documents, linked by cross-references.
+_Avoid_: Second map, tab
 
-**Visão comportamental**:
-Visão em que os blocos são etapas de comportamento do sistema, como "validar pedido" ou "reservar estoque". É a visão de entrada.
-_Avoid_: Visão de negócio, visão semântica
+**Behavioral view**:
+View in which blocks are steps of the system's behavior, such as "validate order" or "reserve stock". It is the entry view.
+_Avoid_: Business view, semantic view
 
-**Visão técnica**:
-Visão em que os blocos são elementos do código, como funções, módulos, chamadas e estado. Aparece nos documentos de aprofundamento, ligada ao bloco que a originou.
-_Avoid_: Visão de código, visão detalhada
+**Technical view**:
+View in which blocks are code elements, such as functions, modules, calls and state. It appears in deep-dive documents, linked to the block that originated it.
+_Avoid_: Code view, detailed view
 
-**Documento comportamental**:
-Documento único do mapa que contém a visão comportamental do repositório inteiro.
-_Avoid_: Mapa principal, overview
+**Behavioral document**:
+The map's single document holding the behavioral view of the whole repository.
+_Avoid_: Main map, overview
 
-**Documento de aprofundamento**:
-Documento com a visão técnica de um único bloco, criado quando o usuário pede o aprofundamento desse bloco. O bloco de origem pode estar no documento comportamental ou em outro documento de aprofundamento.
-_Avoid_: Documento técnico, submapa
+**Deep-dive document**:
+Document with the technical view of a single block, created when the user asks for a deep dive into that block. The origin block may be in the behavioral document or in another deep-dive document.
+_Avoid_: Technical document, submap
 
-**Bloco**:
-Unidade do mapa que representa um comportamento ou um elemento do código. O mesmo bloco pode aparecer em mais de um documento.
-_Avoid_: Nó, card, caixa
+**Block**:
+Unit of the map representing a behavior or a code element. The same block can appear in more than one document.
+_Avoid_: Node, card, box
 
-**Bloco folha**:
-Bloco que o agente marcou como sem mais o que aprofundar. Aprofundá-lo abre o leitor de código.
-_Avoid_: Bloco final, bloco atômico
+**Leaf block**:
+Block the agent marked as having nothing more to deep-dive into. Deep-diving into it opens the code reader.
+_Avoid_: Final block, atomic block
 
-**Relação**:
-Ligação dirigida entre dois blocos com um significado declarado.
-_Avoid_: Aresta, conexão, link
+**Relation**:
+Directed link between two blocks with a declared meaning.
+_Avoid_: Edge, connection, link
 
-**Referência de código**:
-Indicação do trecho de código que sustenta um bloco ou relação. É a evidência que o usuário confere no leitor de código.
-_Avoid_: Link para o arquivo, citação
+**Code reference**:
+Pointer to the code that supports a block or relation. It is the evidence the user checks in the code reader.
+_Avoid_: File link, citation
 
-**Âncora**:
-Identificação de um trecho de código pelo símbolo que ele define, e não pela posição no arquivo, de modo que sobreviva a edições que não alteram esse símbolo.
-_Avoid_: Número de linha, posição
+**Anchor**:
+Identification of a piece of code by the symbol it defines, not by its position in the file, so it survives edits that leave that symbol unchanged.
+_Avoid_: Line number, position
 
 ## Snapshot
 
 **Snapshot**:
-Estado persistido do mapa, associado à versão do código analisada.
-_Avoid_: Cache, histórico
+Persisted state of the map, tied to the analyzed version of the code.
+_Avoid_: Cache, history
 
-**Snapshot desatualizado**:
-Snapshot cujo código analisado mudou depois da análise. Continua visível, com as regiões afetadas marcadas, até o usuário pedir a revalidação.
-_Avoid_: Snapshot inválido
+**Stale snapshot**:
+Snapshot whose analyzed code changed after the analysis. It stays visible, with the affected regions marked, until the user asks for revalidation.
+_Avoid_: Invalid snapshot
 
-**Snapshot incompleto**:
-Snapshot cuja análise parou antes do fim, por cancelamento ou falha. Pode ser retomado.
-_Avoid_: Snapshot parcial
+**Incomplete snapshot**:
+Snapshot whose analysis stopped before the end, through cancellation or failure. It can be resumed.
+_Avoid_: Partial snapshot
 
-**Revalidação**:
-Análise que parte das diferenças entre a versão analisada e a atual e se estende às regiões que dependem delas.
-_Avoid_: Reanálise completa, refresh
+**Revalidation**:
+Analysis that starts from the differences between the analyzed and the current version and extends to the regions that depend on them.
+_Avoid_: Full reanalysis, refresh
 
-## Modos
+## Modes
 
-**Modo exploração**:
-Uso do aplicativo para entender um repositório sem pedir mudanças.
-_Avoid_: Modo leitura, modo visualização
+**Explore mode**:
+Using the app to understand a repository without asking for changes.
+_Avoid_: Read mode, view mode
 
-**Modo edição**:
-Uso do aplicativo para pedir alterações ao agente e acompanhar seus impactos no mapa.
-_Avoid_: Modo escrita
+**Edit mode**:
+Using the app to ask the agent for changes and follow their impact on the map.
+_Avoid_: Write mode
 
-**Pedido de alteração**:
-Instrução do usuário, associada a blocos ou relações selecionados, para que o agente mude o código.
-_Avoid_: Prompt, tarefa
+**Change request**:
+User instruction, attached to selected blocks or relations, for the agent to change the code.
+_Avoid_: Prompt, task
 
-**Impacto**:
-Consequência de uma alteração sobre o restante do repositório. Classifica-se como alterado, potencialmente afetado ou conferido (investigado e sem efeito).
-_Avoid_: Efeito colateral, blast radius
+**Impact**:
+Consequence of a change on the rest of the repository. Classified as changed, potentially affected or checked (investigated and unaffected).
+_Avoid_: Side effect, blast radius

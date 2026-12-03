@@ -244,83 +244,110 @@ All retrieved 2026-10-25 unless noted.
 - https://developers.openai.com/codex/app-server and https://developers.openai.com/codex/auth
 - Secondary, history only: https://www.theregister.com/software/2026/02/20/anthropic-clarifies-ban-on-third-party-tool-access-to-claude/5014546
 
-## Reutilizar o CLI do Claude Code como no Codex
+## Reusing the Claude Code CLI the way we use Codex
 
-Pesquisa de 2026-10-25, escrita depois das seções acima. Não é aconselhamento jurídico. Fatos (citações, comportamento documentado) ficam separados de interpretação. Não executei nenhum comando `claude` nesta pesquisa, para não tocar o login do usuário. Toda linha de comando abaixo vem da documentação e está **sem teste**.
+Research from 2026-10-25, written after the sections above. Not legal advice. Facts (quotes, documented behavior) are kept apart from interpretation. I ran no `claude` command in this research, so as not to touch the user's sign-in. Every command line below comes from the documentation and is **untested**.
 
-Desenho avaliado: o Visconde 0.0.1 localiza o `claude` que o usuário já instalou e autenticou, inicia o processo sem modificá-lo, passa flags e uma configuração MCP própria, nunca lê nem guarda token, não embute o binário, é open source, gratuito e local.
+Design under evaluation: Visconde 0.0.1
 
-### Resumo
+- locates the `claude` the user has already installed and signed in to;
+- starts the process without modifying it, passing flags and its own MCP configuration;
+- never reads or stores a token and does not bundle the binary;
+- is open source, free and local.
 
-- **Viabilidade técnica.** Viável, com lacunas. Há streaming bidirecional, retomada, interrupção, MCP por processo e restrição de ferramentas. Falta um contrato de protocolo estável como o do `codex app-server`, e a leitura somente-leitura depende de permissões, não de sandbox de sistema operacional.
-- **Legal.** Ambíguo, com inclinação para permitido. O trecho "end user signing in to the unmodified Claude Code binary" cobre o núcleo do desenho. O que sobra é a frase sobre "running Claude Code in your products", cujos exemplos são infraestrutura hospedada.
-- **Confirmação.** Vale pedir confirmação escrita à Anthropic antes de anunciar suporte a assinatura (pergunta de cinco linhas no fim da seção).
+### Summary
 
-### 1. Viabilidade técnica
+- **Technical feasibility.** Feasible, with gaps.
+  - There is bidirectional streaming, resume, interruption, per-process MCP and tool restriction.
+  - It lacks a stable protocol contract like `codex app-server`'s.
+  - Read-only depends on permissions, not on an operating-system sandbox.
+- **Legal.** Ambiguous, leaning toward allowed. The phrase "end user signing in to the unmodified Claude Code binary" covers the core of the design. What remains is the sentence about "running Claude Code in your products", whose examples are hosted infrastructure.
+- **Confirmation.** It is worth asking Anthropic for written confirmation before announcing subscription support (a five-line question at the end of this section).
 
-#### 1.1 Processo longo ou um processo por turno
+### 1. Technical feasibility
 
-Fatos, de https://code.claude.com/docs/en/cli-reference e https://code.claude.com/docs/en/headless.
+#### 1.1 Long-lived process or one process per turn
 
-- `--input-format` aceita `text` ou `stream-json` no modo `-p`. `--output-format stream-json` emite "newline-delimited JSON for real-time streaming". `--include-partial-messages` exige `--print` e `--output-format stream-json` e entrega tokens conforme saem, com `--verbose`.
-- `--replay-user-messages` "Re-emit user messages from stdin back on stdout for acknowledgment" e exige os dois formatos `stream-json`.
-- A página de streaming do SDK (https://code.claude.com/docs/en/agent-sdk/streaming-vs-single-mode) descreve o modo de entrada em streaming como "a long lived process that takes in user input, handles interruptions, surfaces permission requests, and handles session management" e diz que ele permite "queued messages ... with ability to interrupt".
-- Um processo por turno também é documentado. `--session-id` fixa um UUID para a conversa. `--resume <id>` retoma, `--fork-session` cria um novo ID ao retomar, e o `session_id` vem no resultado JSON. Exemplo oficial: `session_id=$(claude -p "Start a review" --output-format json | jq -r '.session_id')` seguido de `claude -p "Continue that review" --resume "$session_id"`.
-- `--no-session-persistence` desliga a gravação em disco, só no modo `-p`. Sem ele, as sessões ficam em transcrições do usuário e aparecem no `/resume` dele.
+Facts, from https://code.claude.com/docs/en/cli-reference and https://code.claude.com/docs/en/headless.
 
-Lacuna. O formato das mensagens de entrada e das mensagens de controle (`control_request`, `control_response`, `initialize`, `interrupt`) aparece só na referência do SDK, em tipos como `SDKUserMessage`. A referência admite clientes que falam o protocolo direto: "A client that drives the CLI's control protocol directly, rather than through `interrupt()`...". Não achei uma especificação do protocolo do CLI como contrato separado do SDK. A saída do CLI avisa as capacidades da versão em `system/init.capabilities`, por exemplo `interrupt_receipt_v1`, e a documentação manda usar isso para detectar recursos em vez de comparar versões.
+- **Formats:**
+  - `--input-format` accepts `text` or `stream-json` in `-p` mode.
+  - `--output-format stream-json` emits "newline-delimited JSON for real-time streaming".
+  - `--include-partial-messages` requires `--print` and `--output-format stream-json` and delivers tokens as they come out, with `--verbose`.
+- **`--replay-user-messages`:** "Re-emit user messages from stdin back on stdout for acknowledgment", and requires both `stream-json` formats.
+- **Streaming input mode:** the SDK streaming page (https://code.claude.com/docs/en/agent-sdk/streaming-vs-single-mode) describes it as "a long lived process that takes in user input, handles interruptions, surfaces permission requests, and handles session management" and says it allows "queued messages ... with ability to interrupt".
+- **One process per turn** is also documented:
+  - `--session-id` pins a UUID for the conversation.
+  - `--resume <id>` resumes, `--fork-session` creates a new ID when resuming, and `session_id` comes back in the JSON result.
+  - Official example: `session_id=$(claude -p "Start a review" --output-format json | jq -r '.session_id')` followed by `claude -p "Continue that review" --resume "$session_id"`.
+- **Persistence:** `--no-session-persistence` turns off writing to disk, in `-p` mode only. Without it, sessions are stored in the user's transcripts and show up in their `/resume`.
 
-Interpretação. Um processo por turno com `--resume` usa só flags documentadas no CLI e é o caminho mais estável para o 0.0.1. Custa o tempo de partida e a conexão MCP a cada turno, até 30 segundos de espera por padrão (`MCP_TIMEOUT`). O modo de streaming bidirecional evita esse custo, mas amarra o Visconde a tipos do SDK que podem mudar entre versões do CLI.
+Gap. The format of input messages and control messages (`control_request`, `control_response`, `initialize`, `interrupt`) appears only in the SDK reference, in types such as `SDKUserMessage`.
 
-#### 1.2 Interromper um turno
+- The reference allows for clients that speak the protocol directly: "A client that drives the CLI's control protocol directly, rather than through `interrupt()`...".
+- I found no specification of the CLI protocol as a contract separate from the SDK.
+- The CLI output announces the version's capabilities in `system/init.capabilities`, for example `interrupt_receipt_v1`, and the documentation says to use that for feature detection instead of comparing versions.
 
-Fatos, de https://code.claude.com/docs/en/headless.
+Interpretation:
+
+- One process per turn with `--resume` uses only documented CLI flags and is the most stable path for 0.0.1. It costs startup time and the MCP connection on every turn, with up to 30 seconds of waiting by default (`MCP_TIMEOUT`).
+- Bidirectional streaming mode avoids that cost, but ties Visconde to SDK types that may change between CLI versions.
+
+#### 1.2 Interrupting a turn
+
+Facts, from https://code.claude.com/docs/en/headless.
 
 > If you stop a `claude -p` run with SIGTERM ... Claude Code leaves the turn that was in progress unfinished and records no result for it. To end the turn instead, send SIGINT, or call the Agent SDK's `interrupt()` before you stop the process.
 
-No modo de streaming, o pedido de controle `interrupt` existe, devolve um recibo com as mensagens ainda na fila (`still_queued`) a partir da v2.1.205, e aceita `cancel_queued: true` a partir da v2.1.219 (referência do SDK em TypeScript).
+In streaming mode, the `interrupt` control request exists (TypeScript SDK reference):
 
-Lacuna. O issue aberto https://github.com/anthropics/claude-code/issues/94741 relata que, depois de um `interrupt` por `control_request` numa sessão `stream-json`, o evento `result` chega sem o campo `result`. O Visconde deve tratar `result` ausente como turno interrompido, não como falha. No Codex, `turn/interrupt` termina o turno com `status: "interrupted"`.
+- from v2.1.205, it returns a receipt with the messages still in the queue (`still_queued`);
+- from v2.1.219, it accepts `cancel_queued: true`.
 
-#### 1.3 Registrar o MCP do Visconde sem tocar a configuração global
+Gap. The open issue https://github.com/anthropics/claude-code/issues/94741 reports that, after an `interrupt` via `control_request` in a `stream-json` session, the `result` event arrives without the `result` field. Visconde must treat a missing `result` as an interrupted turn, not a failure. In Codex, `turn/interrupt` ends the turn with `status: "interrupted"`.
 
-Fatos.
+#### 1.3 Registering Visconde's MCP without touching the global configuration
 
-- `--mcp-config` carrega "MCP servers from JSON files or strings". Com `-p`, o Claude Code espera os servidores pendentes antes do primeiro turno.
-- `--strict-mcp-config`: "Only use MCP servers from `--mcp-config`, ignoring all other MCP configurations."
-- Um servidor `"type": "sdk"` só funciona para hospedeiros do SDK e o CLI o ignora num arquivo de configuração (https://code.claude.com/docs/en/mcp). O servidor do Visconde precisa ser `stdio` ou `http`, com `headers` para o token de sessão, como o T3 faz com o `/mcp` HTTP dele.
-- O CLI relata entradas ignoradas no evento `system/init`, campo `mcp_server_errors`, e o estado de cada servidor em `mcp_servers`.
-- Nomes de ferramenta MCP seguem `mcp__<servidor>__<ferramenta>`, e `mcp__<servidor>__*` libera todas as ferramentas do servidor (https://code.claude.com/docs/en/permissions).
+Facts.
 
-Lacuna importante. Se a conexão falha, a corrida segue sem o servidor: "If all five fail, the run continues without the server's tools" (página MCP, linha sobre `claude -p`). No Codex, marcar o servidor como `required` faz `thread/start` falhar. Aqui o Visconde precisa ler `mcp_servers` no `system/init` e abortar o turno se o servidor do mapa não estiver `connected`.
+- **`--mcp-config`** loads "MCP servers from JSON files or strings". With `-p`, Claude Code waits for pending servers before the first turn.
+- **`--strict-mcp-config`:** "Only use MCP servers from `--mcp-config`, ignoring all other MCP configurations."
+- **Server type:** a `"type": "sdk"` server only works for SDK hosts, and the CLI ignores it in a configuration file (https://code.claude.com/docs/en/mcp). Visconde's server must be `stdio` or `http`, with `headers` for the session token, as T3 does with its HTTP `/mcp`.
+- **Reporting:** the CLI reports ignored entries in the `system/init` event, field `mcp_server_errors`, and each server's state in `mcp_servers`.
+- **Tool names:** MCP tool names follow `mcp__<server>__<tool>`, and `mcp__<server>__*` allows every tool of the server (https://code.claude.com/docs/en/permissions).
 
-Nada disso grava em `~/.claude.json` nem em `.mcp.json`. O processo recebe a configuração por argumento.
+Important gap. If the connection fails, the run continues without the server: "If all five fail, the run continues without the server's tools" (MCP page, the line about `claude -p`). In Codex, marking the server `required` makes `thread/start` fail. Here Visconde has to read `mcp_servers` in `system/init` and abort the turn if the map server is not `connected`.
 
-#### 1.4 Somente leitura
+None of this writes to `~/.claude.json` or `.mcp.json`. The process receives the configuration as an argument.
 
-Fatos.
+#### 1.4 Read-only
 
-- `--tools` restringe as ferramentas embutidas: `"Read,Grep,Glob"` deixa só essas. A flag "doesn't affect MCP tools", então as ferramentas MCP seguem por `--strict-mcp-config` e, se preciso, `--disallowedTools "mcp__*"`.
-- Em macOS e Linux, `Glob` e `Grep` ficam fora do conjunto padrão e voltam se você os nomear em `--tools` ou `--allowedTools` (https://code.claude.com/docs/en/tools-reference). Sem isso, o Claude busca por `find` e `grep` via Bash.
-- `--disallowedTools`: "A bare tool name removes the matching tools from Claude's context: `"Edit"` removes Edit, `"*"` removes every tool".
-- `--permission-mode dontAsk`: "Claude Code auto-denies every tool call that would otherwise prompt you". Leituras dentro dos diretórios de trabalho continuam. Desde a v2.1.302, `claude -p` sem modo definido já começa em Manual, que nega o que exige aprovação.
-- `--permission-prompts none` (v2.1.259 ou mais nova) nega tudo que perguntaria e avisa o modelo para não repetir.
-- O sandbox só envolve comandos de shell, vem desligado por padrão e não cobre as ferramentas de arquivo: "tools such as Read, Edit, Write, WebFetch, and WebSearch follow permission rules instead. A `denyRead` entry doesn't stop the Read tool" (https://code.claude.com/docs/en/sandboxing).
-- `permissions.blockReadsOutsideWorkingDirectories` faz as ferramentas de arquivo recusarem caminhos fora dos diretórios de trabalho (referência de settings). Dá para passá-la em `--settings` como JSON inline.
+Facts.
 
-Configuração herdada, também documentada. Um `claude -p` num repositório nunca confiado ainda usa hooks, o bloco `env`, helpers como `apiKeyHelper` e os servidores do `.mcp.json` do projeto (https://code.claude.com/docs/en/permissions, "What runs before you trust a folder"). A própria página manda, antes de rodar num repositório que você não escreveu:
+- **`--tools`** restricts the built-in tools: `"Read,Grep,Glob"` leaves only those. The flag "doesn't affect MCP tools", so MCP tools are governed by `--strict-mcp-config` and, if needed, `--disallowedTools "mcp__*"`.
+- **`Glob` and `Grep`:** on macOS and Linux they are outside the default set and come back if you name them in `--tools` or `--allowedTools` (https://code.claude.com/docs/en/tools-reference). Without that, Claude searches with `find` and `grep` through Bash.
+- **`--disallowedTools`:** "A bare tool name removes the matching tools from Claude's context: `"Edit"` removes Edit, `"*"` removes every tool".
+- **`--permission-mode dontAsk`:** "Claude Code auto-denies every tool call that would otherwise prompt you". Reads inside the working directories still go through. Since v2.1.302, `claude -p` with no mode set already starts in Manual, which denies whatever needs approval.
+- **`--permission-prompts none`** (v2.1.259 or newer) denies everything that would prompt and tells the model not to retry.
+- **The sandbox** only wraps shell commands, is off by default and does not cover the file tools: "tools such as Read, Edit, Write, WebFetch, and WebSearch follow permission rules instead. A `denyRead` entry doesn't stop the Read tool" (https://code.claude.com/docs/en/sandboxing).
+- **`permissions.blockReadsOutsideWorkingDirectories`** makes the file tools refuse paths outside the working directories (settings reference). It can be passed in `--settings` as inline JSON.
+
+Inherited configuration, also documented. A `claude -p` in a never-trusted repository still uses hooks, the `env` block, helpers such as `apiKeyHelper` and the servers in the project's `.mcp.json` (https://code.claude.com/docs/en/permissions, "What runs before you trust a folder"). The page itself says, before running in a repository you did not write:
 
 > Pass `--setting-sources user`, or set the SDK's `settingSources` without project settings, so Claude Code reads neither the project's settings files nor its `.mcp.json`
 
 > Pass `--settings '{"disableAllHooks": true}'` to turn hooks off for that run.
 
-Como o Visconde analisa repositórios arbitrários, isso importa mais que a sandbox. Sem `--setting-sources user`, um repositório hostil executa hooks na máquina do usuário.
+Since Visconde analyzes arbitrary repositories, this matters more than the sandbox. Without `--setting-sources user`, a hostile repository runs hooks on the user's machine.
 
-Proibido para assinatura. `--bare` "never reads OAuth credentials or the system keychain" (headless), então ele derruba o login do usuário. Não usar.
+Forbidden for subscriptions. `--bare` "never reads OAuth credentials or the system keychain" (headless), so it breaks the user's sign-in. Do not use it.
 
-Incerto. `--safe-mode` desliga "MCP servers" entre outras coisas e mantém "Authentication". Não está documentado se ele também desliga servidores vindos de `--mcp-config`. Precisa de teste antes de depender dele. `--restricted` também existe (v2.1.248 ou mais nova), mas a documentação não diz como ele trata a autenticação por assinatura. Também precisa de teste.
+Uncertain:
 
-Interpretação. A combinação abaixo é a mais próxima do "sandbox somente leitura" do Codex que a documentação permite. Ela limita o que o modelo pode chamar, não o que o processo pode fazer no sistema.
+- `--safe-mode` turns off "MCP servers", among other things, and keeps "Authentication". It is not documented whether it also turns off servers from `--mcp-config`. It needs a test before we depend on it.
+- `--restricted` also exists (v2.1.248 or newer), but the documentation does not say how it handles subscription authentication. It also needs a test.
+
+Interpretation. The combination below is the closest to Codex's "read-only sandbox" that the documentation allows. It limits what the model can call, not what the process can do on the system.
 
 ```bash
 claude -p \
@@ -329,115 +356,169 @@ claude -p \
   --tools "Read,Grep,Glob" \
   --allowedTools "Read" "Grep" "Glob" "mcp__visconde__*" \
   --permission-mode dontAsk --permission-prompts none \
-  --strict-mcp-config --mcp-config '<json do servidor visconde>' \
+  --strict-mcp-config --mcp-config '<json for the visconde server>' \
   --setting-sources user \
   --settings '{"disableAllHooks": true, "permissions": {"blockReadsOutsideWorkingDirectories": true}}' \
   --append-system-prompt-file ./visconde-prompt.md
 ```
 
-Sem teste. Para o modo um-processo-por-turno, troque a entrada por argumento de texto e use `--resume "<uuid>"` a partir do segundo turno.
+Untested. For one-process-per-turn mode, replace the input with a text argument and use `--resume "<uuid>"` from the second turn on.
 
-#### 1.5 Saída estruturada
+#### 1.5 Structured output
 
-`--json-schema` (só com `-p`) devolve o resultado validado no campo `structured_output` da resposta `json`, e a resposta não traz o campo se o modelo recusou ou não produziu saída válida (headless). No desenho do Visconde, o mapa é escrito pelas ferramentas MCP, então a saída estruturada serve só para confirmar o fim de uma etapa. O Codex oferece `outputSchema` por turno em `turn/start`.
+`--json-schema` (only with `-p`) returns the validated result in the `structured_output` field of the `json` response. The response omits the field if the model refused or produced no valid output (headless).
 
-#### 1.6 Detectar instalação e login
+In Visconde's design, the map is written through the MCP tools, so structured output only serves to confirm the end of a step. Codex offers a per-turn `outputSchema` in `turn/start`.
 
-Fatos, de https://code.claude.com/docs/en/cli-reference.
+#### 1.6 Detecting install and sign-in
+
+Facts, from https://code.claude.com/docs/en/cli-reference.
 
 > `claude auth status` Show authentication status as JSON. Use `--text` for human-readable output. Exits with code 0 if logged in, 1 if not. ... The JSON's `authMethod` field is one of `none`, `claude.ai`, `oauth_token`, `api_key`, `api_key_helper`, or `third_party`
 
-A documentação do comando lista só o método de autenticação e o diretório de configuração, sem token. Para instalação, `claude --version` ou a localização do binário, com caminho configurável como o T3 permite (`binaryPath`). Um login válido segundo o `auth status` não prova que o primeiro turno funciona, como já vale para o Codex.
+- **What it shows:** the command's documentation lists only the authentication method and the configuration directory, with no token.
+- **Install:** `claude --version` or the binary's location, with a configurable path as T3 allows (`binaryPath`).
+- **Limit:** a valid sign-in according to `auth status` does not prove the first turn works, as is already true for Codex.
 
-Cuidado de cobrança. Em modo `-p`, "the key is always used when present" (https://code.claude.com/docs/en/authentication). Um `ANTHROPIC_API_KEY` no ambiente do Visconde faz o processo cobrar API em vez da assinatura. Mostrar `authMethod` e avisar, sem apagar a variável do ambiente do filho. Apagar variáveis de autenticação do filho se aproxima de "restrict any authentication method" (item 2 abaixo).
+Billing caution:
 
-### 2. Comparação com o Codex app-server
+- In `-p` mode, "the key is always used when present" (https://code.claude.com/docs/en/authentication). An `ANTHROPIC_API_KEY` in Visconde's environment makes the process bill the API instead of the subscription.
+- Show `authMethod` and warn, without removing the variable from the child's environment.
+- Removing authentication variables from the child comes close to "restrict any authentication method" (item 2 below).
 
-| Capacidade | Codex app-server | Claude Code CLI | Lacuna |
+### 2. Comparison with the Codex app-server
+
+| Capability | Codex app-server | Claude Code CLI | Gap |
 | --- | --- | --- | --- |
-| Contrato do protocolo | JSON-RPC por stdio, `generate-ts` e `generate-json-schema` | NDJSON com tipos do SDK e `system/init.capabilities` | Sem especificação do CLI separada do SDK. Fixar versão mínima e testar contrato. |
-| Sessão longa | `thread/start`, `thread/resume` | `--input-format stream-json` ou um processo por turno com `--resume` | Equivalente. O processo por turno custa partida e conexão MCP. |
-| ID da conversa | O servidor devolve `thread.id` | Escolhemos com `--session-id`, e `session_id` volta no resultado | Claude é mais simples. |
-| Streaming | `item/agentMessage/delta` | `stream_event` com `--include-partial-messages` | Equivalente. |
-| Interromper | `turn/interrupt`, `status: "interrupted"` | SIGINT ou `control_request` `interrupt`; SIGTERM perde o turno | Issue #94741 aberto. Tratar `result` ausente. |
-| MCP por sessão | `-c mcp_servers...` ou config da thread; `required` falha o início | `--mcp-config` com `--strict-mcp-config` | O CLI segue sem o servidor se ele falha. Ler `system/init`. |
-| Somente leitura | Política de sandbox read-only do sistema operacional | `--tools`, `--allowedTools`, `--disallowedTools`, `dontAsk` | Sem sandbox de sistema para Read, Grep e Glob. |
-| Configuração herdada | `CODEX_HOME` e `-c` isolam | Hooks, plugins, CLAUDE.md e `.mcp.json` carregam por padrão | Exige `--setting-sources user` e `disableAllHooks`. `--bare` está vetado. |
-| Saída estruturada | `outputSchema` em `turn/start` | `--json-schema` no resultado final | Equivalente para o que usamos. |
-| Aprovações | Pedidos do servidor ao cliente | Negar tudo com `dontAsk`; `--permission-prompt-tool` ou `can_use_tool` se precisarmos | Não precisamos no 0.0.1. |
-| Login e conta | `account/read`, `account/rateLimits/read` no protocolo | `claude auth status` fora do protocolo | Sem leitura de limites de uso no CLI que eu tenha achado. |
-| Histórico | Threads no `CODEX_HOME` do usuário | Transcrições em `~/.claude`, visíveis no `/resume`; `--no-session-persistence` evita | Decidir se o Visconde grava na pasta do usuário. |
-| Fork | `thread/fork` | `--fork-session` com `--resume` | Equivalente. |
-| Versões | Esquema gerado por versão | Flags exigem versões (MCP wait v2.1.221, recibo de interrupt v2.1.205, `--permission-prompts` v2.1.259) | Definir versão mínima e recusar abaixo dela. |
+| Protocol contract | JSON-RPC over stdio, `generate-ts` and `generate-json-schema` | NDJSON with SDK types and `system/init.capabilities` | No CLI specification separate from the SDK. Pin a minimum version and test the contract. |
+| Long session | `thread/start`, `thread/resume` | `--input-format stream-json` or one process per turn with `--resume` | Equivalent. One process per turn costs startup and the MCP connection. |
+| Conversation ID | The server returns `thread.id` | We choose it with `--session-id`, and `session_id` comes back in the result | Claude is simpler. |
+| Streaming | `item/agentMessage/delta` | `stream_event` with `--include-partial-messages` | Equivalent. |
+| Interrupt | `turn/interrupt`, `status: "interrupted"` | SIGINT or `control_request` `interrupt`; SIGTERM loses the turn | Issue #94741 open. Handle a missing `result`. |
+| Per-session MCP | `-c mcp_servers...` or thread config; `required` fails the start | `--mcp-config` with `--strict-mcp-config` | The CLI carries on without the server if it fails. Read `system/init`. |
+| Read-only | OS-level read-only sandbox policy | `--tools`, `--allowedTools`, `--disallowedTools`, `dontAsk` | No OS sandbox for Read, Grep and Glob. |
+| Inherited configuration | `CODEX_HOME` and `-c` isolate | Hooks, plugins, CLAUDE.md and `.mcp.json` load by default | Requires `--setting-sources user` and `disableAllHooks`. `--bare` is ruled out. |
+| Structured output | `outputSchema` in `turn/start` | `--json-schema` on the final result | Equivalent for what we use. |
+| Approvals | Requests from the server to the client | Deny everything with `dontAsk`; `--permission-prompt-tool` or `can_use_tool` if we need them | Not needed in 0.0.1. |
+| Sign-in and account | `account/read`, `account/rateLimits/read` in the protocol | `claude auth status`, outside the protocol | No usage-limit reading in the CLI that I found. |
+| History | Threads in the user's `CODEX_HOME` | Transcripts in `~/.claude`, visible in `/resume`; `--no-session-persistence` avoids them | Decide whether Visconde writes to the user's folder. |
+| Fork | `thread/fork` | `--fork-session` with `--resume` | Equivalent. |
+| Versions | Schema generated per version | Flags require versions (MCP wait v2.1.221, interrupt receipt v2.1.205, `--permission-prompts` v2.1.259) | Define a minimum version and refuse anything below it. |
 
 ### 3. Legal
 
-#### 3.1 Textos aplicáveis
+#### 3.1 Applicable texts
 
-Fatos, de https://code.claude.com/docs/en/legal-and-compliance, recuperada em 2026-10-25. Os dois trechos já aparecem em F1 e F2. Repito o que decide esta questão.
+Facts, from https://code.claude.com/docs/en/legal-and-compliance, retrieved on 2026-10-25. Both passages already appear in F1 and F2. I repeat what decides this question.
 
-Carve-out de F1:
+F1 carve-out:
 
 > Nor does it prevent an end user from signing in to the unmodified Claude Code binary with their own Claude subscription, including where a platform hosts Claude Code as described under *Can customers offer Claude Code in their products?* above.
 
-Preâmbulo de F2:
+F2 preamble:
 
 > Unless we've mutually agreed otherwise, preinstalling or running Claude Code in your products or services (e.g. in hosted sandboxes or other agent infrastructure) requires agreeing to our Commercial Terms of Service and complying with the conditions below:
 
-Condições de F2, em resumo. Binário sem modificação ("installed and run as published by Anthropic"), nenhum método de autenticação removido, desativado ou restringido, e cada usuário autentica com a própria credencial e paga direto à Anthropic.
+F2 conditions, in short:
 
-Restrição proibitiva de F1, que o desenho não toca: oferecer login claude.ai, rotear por credenciais de plano em nome do usuário, e "collect, store, or intermediate Claude.ai credentials or session tokens".
+- the binary is unmodified ("installed and run as published by Anthropic");
+- no authentication method is removed, disabled or restricted;
+- each user authenticates with their own credential and pays Anthropic directly.
 
-#### 3.2 Aplicação ao desenho, ponto a ponto
+F1's prohibitive restriction, which the design does not touch:
 
-Interpretação.
+- offering claude.ai login;
+- routing through plan credentials on the user's behalf;
+- "collect, store, or intermediate Claude.ai credentials or session tokens".
 
-| Elemento do desenho | Texto relevante | Resultado |
+#### 3.2 Applying it to the design, point by point
+
+Interpretation.
+
+| Design element | Relevant text | Result |
 | --- | --- | --- |
-| Binário que o usuário instalou, sem modificação | "must not be modified ... installed and run as published by Anthropic" | Atende. Não embutimos nem editamos o binário. |
-| O usuário entra no fluxo da Anthropic | "sign-in to a Claude account must complete through Anthropic's own flow" | Atende. O Visconde só manda o usuário rodar `claude auth login`. |
-| Nunca tocamos tokens | "may not collect, store, or intermediate" credenciais | Atende, se não lermos keychain, `.credentials.json` nem `setup-token`. |
-| Cada usuário paga o próprio uso | "billed directly to the end user" | Atende. Não revendemos nem fazemos pool. |
-| Nenhum método de login restringido | "may not remove, disable, or restrict any authentication method" | Atende, desde que não usemos `--bare` nem apaguemos variáveis de autenticação do ambiente do filho. |
-| Open source, gratuito, local | Nenhum trecho distingue | Neutro. Reduz exposição comercial (D.4 dos Commercial Terms), não cria permissão. |
+| A binary the user installed, unmodified | "must not be modified ... installed and run as published by Anthropic" | Met. We neither bundle nor edit the binary. |
+| The user signs in through Anthropic's flow | "sign-in to a Claude account must complete through Anthropic's own flow" | Met. Visconde only tells the user to run `claude auth login`. |
+| We never touch tokens | "may not collect, store, or intermediate" credentials | Met, as long as we read neither the keychain, `.credentials.json` nor `setup-token`. |
+| Each user pays for their own usage | "billed directly to the end user" | Met. We neither resell nor pool. |
+| No sign-in method restricted | "may not remove, disable, or restrict any authentication method" | Met, as long as we use neither `--bare` nor strip authentication variables from the child's environment. |
+| Open source, free, local | No passage distinguishes these | Neutral. Reduces commercial exposure (D.4 of the Commercial Terms) but creates no permission. |
 
-#### 3.3 Duas leituras do preâmbulo
+#### 3.3 Two readings of the preamble
 
-Interpretação, não fato.
+Interpretation, not fact.
 
-- **Leitura A, favorável.** O título da seção é "Can customers offer Claude Code in their products?" e os exemplos são "hosted sandboxes or other agent infrastructure". O carve-out cita explicitamente "where a platform hosts Claude Code". Se mesmo uma plataforma que hospeda o Claude Code não impede o usuário de entrar com a própria assinatura, um aplicativo local que apenas inicia o binário do próprio usuário é caso mais fraco que o hospedado. Quem roda o Claude Code é o usuário, na máquina dele.
-- **Leitura B, restritiva.** A frase diz "running Claude Code in your products or services" sem excluir software local. Um aplicativo que inicia o processo e controla suas entradas pode ser "running Claude Code in your product". Nesta leitura, o autor do Visconde precisa aceitar os Commercial Terms.
-- Inclino pela A, com risco residual real. Se a B vale, o custo para o projeto é baixo, porque as condições já estão atendidas e os Commercial Terms são aceitos por clique ao criar uma conta no Console (data de vigência 17 de junho de 2025). Os Commercial Terms dizem que "Services under these Terms are not for consumer use" e proíbem aceitar em nome de uma entidade sem autoridade para obrigá-la, então um mantenedor individual precisa pesar isso antes de aceitar.
-- O texto atual não define "your products". Não há como resolver a questão só com a documentação.
+- **Reading A, favorable.**
+  - The section title is "Can customers offer Claude Code in their products?", and the examples are "hosted sandboxes or other agent infrastructure".
+  - The carve-out explicitly mentions "where a platform hosts Claude Code".
+  - If even a platform hosting Claude Code does not stop the user from signing in with their own subscription, a local app that merely starts the user's own binary is a weaker case than the hosted one.
+  - The one running Claude Code is the user, on their machine.
+- **Reading B, restrictive.**
+  - The sentence says "running Claude Code in your products or services" without excluding local software.
+  - An app that starts the process and controls its inputs may be "running Claude Code in your product".
+  - Under this reading, Visconde's author must accept the Commercial Terms.
+- **Where I land:** I lean toward A, with real residual risk.
+  - If B holds, the cost to the project is low: the conditions are already met, and the Commercial Terms are accepted by clicking when creating a Console account (effective date June 17, 2025).
+  - The Commercial Terms say "Services under these Terms are not for consumer use" and forbid accepting on behalf of an entity without authority to bind it, so an individual maintainer needs to weigh that before accepting.
+- **Not resolvable from the docs:** the current text does not define "your products".
 
-Diferença para o caminho 1. Usar `query()` do SDK com `pathToClaudeCodeExecutable` apontando para o mesmo binário produz o mesmo efeito prático. O que muda é o texto. O SDK é nomeado em "including agents built on the Claude Agent SDK" (F3), e o carve-out nomeia o "unmodified Claude Code binary". Eu diria sem rodeio que o caminho CLI se apoia numa distinção textual que a Anthropic pode não pretender. Por isso o pedido de confirmação abaixo.
+Difference from path 1:
 
-#### 3.4 `--append-system-prompt` e ferramentas MCP próprias mudam a análise?
+- Using the SDK's `query()` with `pathToClaudeCodeExecutable` pointing to the same binary has the same practical effect. What changes is the text.
+- The SDK is named in "including agents built on the Claude Agent SDK" (F3), while the carve-out names the "unmodified Claude Code binary".
+- I would say plainly that the CLI path leans on a textual distinction Anthropic may not intend. Hence the request for confirmation below.
 
-Interpretação.
+#### 3.4 Do `--append-system-prompt` and our own MCP tools change the analysis?
 
-- Nenhum trecho de F1, F2 ou F3 menciona prompts de sistema ou MCP. A condição de F2 trata do binário e dos métodos de login. Flags documentadas do CLI (`--append-system-prompt`, `--mcp-config`) não modificam o binário. `--append-system-prompt` acrescenta ao prompt padrão e não o substitui, então o Claude Code continua como publicado. Evitar `--system-prompt`, que substitui o prompt padrão, reduz a dúvida.
-- `--tools`, `--allowedTools` e `--strict-mcp-config` restringem ferramentas, não métodos de autenticação. Não os vejo como "restrict any authentication method".
-- Marca. A página do SDK diz: "Your product should maintain its own branding and not appear to be Claude Code or any Anthropic product", e F2 permite dizer em texto simples que o produto "runs Claude Code". O prompt do Visconde não deve pedir ao modelo que se apresente como outro produto nem esconder que roda Claude. O AUP citado em F7 fala em "misrepresent the product or client being used", e o cliente aqui é o próprio Claude Code, que se identifica sozinho.
-- Uso. "Advertised usage limits for Pro and Max plans assume ordinary, individual usage of Claude Code and the Agent SDK." Uma análise automática de repositório inteiro pode passar disso. É risco ao usuário, não proibição.
+Interpretation.
 
-#### 3.5 Declarações oficiais e issues sobre GUIs de terceiros
+- **Prompts and MCP:** no passage in F1, F2 or F3 mentions system prompts or MCP. F2's condition is about the binary and the sign-in methods.
+  - Documented CLI flags (`--append-system-prompt`, `--mcp-config`) do not modify the binary.
+  - `--append-system-prompt` adds to the default prompt rather than replacing it, so Claude Code stays as published.
+  - Avoiding `--system-prompt`, which replaces the default prompt, reduces the doubt.
+- **Tool restriction:** `--tools`, `--allowedTools` and `--strict-mcp-config` restrict tools, not authentication methods. I do not see them as "restrict any authentication method".
+- **Branding:**
+  - The SDK page says: "Your product should maintain its own branding and not appear to be Claude Code or any Anthropic product", and F2 allows saying in plain text that the product "runs Claude Code".
+  - Visconde's prompt must not ask the model to present itself as another product or hide that it runs Claude.
+  - The AUP cited in F7 speaks of "misrepresent the product or client being used", and the client here is Claude Code itself, which identifies itself.
+- **Usage:** "Advertised usage limits for Pro and Max plans assume ordinary, individual usage of Claude Code and the Agent SDK." An automated whole-repository analysis may go beyond that. It is a risk to the user, not a prohibition.
 
-- Nenhuma página oficial recuperada trata de interfaces gráficas de terceiros que envolvem o CLI. A Central de Ajuda diz que `claude -p` e "third-party apps" ainda usam os limites da assinatura (F6), sem definir o termo.
-- Issues em anthropics/claude-code. Os resultados de busca relevantes são https://github.com/anthropics/claude-code/issues/17118 (pedido para usar Max no OpenCode, fechado como concluído em 2026-01-09, 410 comentários, nenhum de membro da Anthropic segundo `author_association`) e https://github.com/anthropics/claude-code/issues/98912 (assinatura para organizações sem fins lucrativos em ferramentas de terceiros, fechado como não planejado por um bot que escreveu "this doesn't appear to be about Claude Code"). O texto do segundo issue afirma que "subscription logins are restricted to Claude Code". Isso é a frase do autor do issue, não uma declaração da Anthropic. Nenhum issue traz resposta oficial sobre envolver o CLI.
-- Evidência de prática, não de permissão. Issues do próprio repositório (por exemplo #94430, #89859 e #91400) mostram o aplicativo Claude Desktop falando com o CLI por `initialize`, `control_request` e processos `claude` de longa duração. Isso indica que o protocolo existe e que a Anthropic o usa em produto próprio. Não prova que terceiros podem usá-lo.
-- O T3 Code usa o SDK com o binário do usuário (seção anterior). Também é prática, não permissão.
+#### 3.5 Official statements and issues about third-party GUIs
 
-### 4. Veredito
+- **Official pages:** none of the pages retrieved addresses third-party graphical interfaces wrapping the CLI. The Help Center says `claude -p` and "third-party apps" still use the subscription limits (F6), without defining the term.
+- **Issues in anthropics/claude-code:** the relevant search results are:
+  - https://github.com/anthropics/claude-code/issues/17118: a request to use Max in OpenCode, closed as completed on 2026-01-09, with 410 comments and none from an Anthropic member according to `author_association`.
+  - https://github.com/anthropics/claude-code/issues/98912: a subscription for nonprofits in third-party tools, closed as not planned by a bot that wrote "this doesn't appear to be about Claude Code". Its text states that "subscription logins are restricted to Claude Code". That is the issue author's sentence, not an Anthropic statement.
 
-- **Viável?** Sim, com ressalvas. Documentado: streaming, retomada, interrupção, MCP por processo, restrição de ferramentas, detecção de login. Lacunas: contrato de protocolo ligado ao SDK, bug de `result` após interrupt, servidor MCP que falha em silêncio, ausência de sandbox de SO para as ferramentas de arquivo, e configuração herdada que exige `--setting-sources user` e `disableAllHooks`.
-- **Permitido?** **Ambíguo, com inclinação para permitido.** O núcleo do desenho cabe no carve-out de F1 e cumpre as condições de F2. A dúvida é o preâmbulo de F2.
-- **Para o 0.0.1.** Implementar o adapter Claude atrás da mesma interface do Codex, marcado como experimental. Não anunciar "funciona com sua assinatura Claude" até receber resposta. Descrever como "usa o Claude Code que você já instalou e autenticou". Manter a rota por chave de API do Console como alternativa clara.
-- **Testes antes de confiar.** Rodar a linha de comando acima numa máquina de teste e conferir `system/init` (`mcp_servers`, `apiKeySource`, `tools`), confirmar que `Bash`, `Edit` e `Write` não aparecem, que hooks de repositório não rodam e que `--safe-mode` e `--restricted` mantêm o login por assinatura.
+  No issue carries an official answer about wrapping the CLI.
+- **Evidence of practice, not of permission:**
+  - Issues in the same repository (for example #94430, #89859 and #91400) show the Claude Desktop app talking to the CLI through `initialize`, `control_request` and long-lived `claude` processes. This suggests the protocol exists and that Anthropic uses it in its own product. It does not prove third parties may use it.
+  - T3 Code uses the SDK with the user's binary (previous section). Also practice, not permission.
 
-### 5. Pergunta para a Anthropic
+### 4. Verdict
 
-Enviar pelo contato de vendas que a página legal indica (https://www.anthropic.com/contact-sales). Texto em inglês, pronto para colar.
+- **Feasible?** Yes, with caveats.
+  - Documented: streaming, resume, interruption, per-process MCP, tool restriction and sign-in detection.
+  - Gaps:
+    - a protocol contract tied to the SDK;
+    - the `result` bug after an interrupt;
+    - an MCP server that fails silently;
+    - no OS sandbox for the file tools;
+    - inherited configuration that requires `--setting-sources user` and `disableAllHooks`.
+- **Allowed?** **Ambiguous, leaning toward allowed.** The core of the design fits F1's carve-out and meets F2's conditions. The doubt is F2's preamble.
+- **For 0.0.1.**
+  - Implement the Claude adapter behind the same interface as Codex, marked experimental.
+  - Do not announce "works with your Claude subscription" until we get an answer. Describe it as "uses the Claude Code you have already installed and signed in to".
+  - Keep the Console API key route as a clear alternative.
+- **Tests before trusting it.** Run the command line above on a test machine and:
+  - check `system/init` (`mcp_servers`, `apiKeySource`, `tools`);
+  - confirm that `Bash`, `Edit` and `Write` do not appear;
+  - confirm that repository hooks do not run;
+  - confirm that `--safe-mode` and `--restricted` keep the subscription sign-in.
+
+### 5. Question for Anthropic
+
+Send it through the sales contact the legal page points to (https://www.anthropic.com/contact-sales). Ready to paste.
 
 ```text
 Visconde is a free, open-source, local-only desktop app. It does not bundle Claude Code. It launches the user's own unmodified `claude` binary, already signed in by the user through Anthropic's flow, and passes documented flags (--mcp-config, --strict-mcp-config, --tools, --append-system-prompt). It never reads, stores or relays tokens.
@@ -447,9 +528,9 @@ May we say in our README that Visconde works with a user's Claude Pro or Max sub
 Does any of this change if the app drives the CLI over `--input-format stream-json` and the control protocol instead of one `claude -p` process per turn?
 ```
 
-### Fontes desta seção
+### Sources for this section
 
-Recuperadas em 2026-10-25.
+Retrieved on 2026-10-25.
 
 - https://code.claude.com/docs/en/cli-reference
 - https://code.claude.com/docs/en/headless

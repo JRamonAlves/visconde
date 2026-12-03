@@ -29,7 +29,7 @@ Every pull request runs:
 | Typecheck   | `pnpm typecheck`     | Type errors in every package                                                             |
 | Unused code | `pnpm knip`          | Unused files, exports and dependencies                                                   |
 | Build       | `pnpm build`         | The app no longer bundles                                                                |
-| Unit tests  | `pnpm test`          | Regressions, on Linux, macOS and Windows                                                 |
+| Unit tests  | `pnpm test`          | Regressions, on Linux and macOS (ADR-0001)                                               |
 | Coverage    | `pnpm test:coverage` | Reported on the pull request; no minimum yet                                             |
 | End-to-end  | `pnpm test:e2e`      | The Electron app no longer opens a repository                                            |
 | PR title    | —                    | A title that does not follow [Conventional Commits](https://www.conventionalcommits.org) |

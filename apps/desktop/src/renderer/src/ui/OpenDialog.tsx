@@ -1,8 +1,6 @@
 import { useState } from "react";
-import type { InspectResult, Project, SnapshotLocation } from "../../../shared/api";
+import type { Project, RepositoryCandidate, SnapshotLocation } from "../../../shared/api";
 import { I } from "./icons";
-
-type Candidate = Extract<InspectResult, { ok: true }>;
 
 export function OpenDialog({
   candidate,
@@ -10,7 +8,7 @@ export function OpenDialog({
   onOpened,
   onError,
 }: {
-  candidate: Candidate;
+  candidate: RepositoryCandidate;
   onCancel: () => void;
   onOpened: (project: Project) => void;
   onError: (message: string) => void;
@@ -21,9 +19,15 @@ export function OpenDialog({
 
   async function open() {
     setBusy(true);
-    const result = await window.visconde.open({ dir: candidate.root, snapshotLocation: location, addToGitignore });
-    if (result.ok) onOpened(result.project);
-    else onError(result.message);
+    try {
+      const result = await window.visconde.open({ dir: candidate.root, snapshotLocation: location, addToGitignore });
+      if (result.ok) onOpened(result.project);
+      else onError(result.message);
+    } catch (error) {
+      onError(error instanceof Error ? error.message : String(error));
+    } finally {
+      setBusy(false);
+    }
   }
 
   return (

@@ -31,6 +31,9 @@ export type InspectResult =
     }
   | OpenError;
 
+/** Repositório Git que passou na inspeção e espera a escolha do local do snapshot. */
+export type RepositoryCandidate = Extract<InspectResult, { ok: true }>;
+
 export type OpenError = { ok: false; error: "not_git"; message: string };
 
 export type OpenResult = { ok: true; project: Project } | OpenError;

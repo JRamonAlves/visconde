@@ -1,14 +1,12 @@
 import { useEffect, useState } from "react";
-import type { InspectResult, Project } from "../../shared/api";
+import type { Project, RepositoryCandidate } from "../../shared/api";
 import { OpenDialog } from "./ui/OpenDialog";
 import { ProjectScreen } from "./ui/ProjectScreen";
 import { Welcome } from "./ui/Welcome";
 
-type Candidate = Extract<InspectResult, { ok: true }>;
-
 export function App() {
   const [project, setProject] = useState<Project | null>(null);
-  const [candidate, setCandidate] = useState<Candidate | null>(null);
+  const [candidate, setCandidate] = useState<RepositoryCandidate | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {

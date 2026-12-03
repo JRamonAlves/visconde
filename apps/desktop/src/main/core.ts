@@ -7,6 +7,10 @@ import type { InspectResult, OpenRequest, OpenResult, Project, SnapshotLocation 
 
 const exec = promisify(execFile);
 
+/** Pasta do snapshot dentro do repositório (ADR-0033). */
+const SNAPSHOT_DIR = ".visconde";
+const SNAPSHOT_FILE = "snapshot.json";
+
 const notGit = { ok: false, error: "not_git", message: "Este diretório não é um repositório Git." } as const;
 
 export interface CoreOptions {
@@ -46,10 +50,10 @@ export function createCore({ appDataDir }: CoreOptions) {
   };
 
   function snapshotPath(root: string, location: SnapshotLocation): string {
-    if (location === "repo") return join(root, ".visconde", "snapshot.json");
+    if (location === "repo") return join(root, SNAPSHOT_DIR, SNAPSHOT_FILE);
     // O hash da raiz separa repositórios de mesmo nome; o nome deixa a pasta legível.
     const id = createHash("sha256").update(root).digest("hex").slice(0, 12);
-    return join(appDataDir, "projetos", `${basename(root)}-${id}`, "snapshot.json");
+    return join(appDataDir, "projetos", `${basename(root)}-${id}`, SNAPSHOT_FILE);
   }
 }
 
@@ -64,7 +68,7 @@ async function gitRoot(dir: string): Promise<string | null> {
 
 async function snapshotDirIgnored(root: string): Promise<boolean> {
   try {
-    await exec("git", ["check-ignore", "-q", ".visconde/snapshot.json"], { cwd: root });
+    await exec("git", ["check-ignore", "-q", `${SNAPSHOT_DIR}/${SNAPSHOT_FILE}`], { cwd: root });
     return true;
   } catch {
     return false;
@@ -76,5 +80,5 @@ async function ignoreSnapshotDir(root: string): Promise<void> {
   const path = join(root, ".gitignore");
   const existing = await readFile(path, "utf8").catch(() => "");
   const separator = existing === "" || existing.endsWith("\n") ? "" : "\n";
-  await appendFile(path, `${separator}.visconde/\n`);
+  await appendFile(path, `${separator}${SNAPSHOT_DIR}/\n`);
 }

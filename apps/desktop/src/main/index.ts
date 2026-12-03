@@ -1,0 +1,51 @@
+import { BrowserWindow, app, dialog, ipcMain } from "electron";
+import { join } from "node:path";
+import type { OpenRequest } from "../shared/api";
+import { createCore } from "./core";
+
+// Diretório de dados do Visconde (ADR-0038): ~/.config/Visconde no Linux e
+// ~/Library/Application Support/Visconde no macOS. Os testes apontam para um diretório temporário.
+app.setName("Visconde");
+app.setPath("userData", process.env.VISCONDE_USER_DATA ?? join(app.getPath("appData"), "Visconde"));
+
+const core = createCore({ appDataDir: app.getPath("userData") });
+
+ipcMain.handle("vis:chooseDirectory", async (event) => {
+  const window = BrowserWindow.fromWebContents(event.sender);
+  const options = { title: "Abrir repositório", properties: ["openDirectory" as const] };
+  const result = window ? await dialog.showOpenDialog(window, options) : await dialog.showOpenDialog(options);
+  return result.canceled ? null : (result.filePaths[0] ?? null);
+});
+ipcMain.handle("vis:inspect", (_event, dir: string) => core.inspect(dir));
+ipcMain.handle("vis:open", (_event, request: OpenRequest) => core.open(request));
+ipcMain.handle("vis:project", () => core.project());
+
+function createWindow(): void {
+  const window = new BrowserWindow({
+    width: 1280,
+    height: 820,
+    minWidth: 900,
+    minHeight: 600,
+    title: "Visconde",
+    show: false,
+    webPreferences: {
+      preload: join(import.meta.dirname, "../preload/index.cjs"),
+      sandbox: true,
+      contextIsolation: true,
+    },
+  });
+  window.once("ready-to-show", () => window.show());
+  if (process.env.ELECTRON_RENDERER_URL) void window.loadURL(process.env.ELECTRON_RENDERER_URL);
+  else void window.loadFile(join(import.meta.dirname, "../renderer/index.html"));
+}
+
+void app.whenReady().then(() => {
+  createWindow();
+  app.on("activate", () => {
+    if (BrowserWindow.getAllWindows().length === 0) createWindow();
+  });
+});
+
+app.on("window-all-closed", () => {
+  if (process.platform !== "darwin") app.quit();
+});

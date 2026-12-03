@@ -1,0 +1,44 @@
+// Contrato entre o renderer e o main process. O main process é dono do projeto aberto.
+
+/** Onde o snapshot fica guardado (ADRs 0033 e 0038). */
+export type SnapshotLocation = "app" | "repo";
+
+export interface OpenRequest {
+  dir: string;
+  snapshotLocation: SnapshotLocation;
+  /** Só vale com `snapshotLocation: "repo"`: incluir `.visconde/` no `.gitignore`. */
+  addToGitignore: boolean;
+}
+
+export interface Project {
+  name: string;
+  /** Raiz do repositório Git. */
+  root: string;
+  snapshotLocation: SnapshotLocation;
+  snapshotPath: string;
+}
+
+export type InspectResult =
+  | {
+      ok: true;
+      /** Raiz do repositório Git que contém o diretório escolhido. */
+      root: string;
+      name: string;
+      /** `.visconde/` já é ignorado pelo Git, e não há o que oferecer no `.gitignore`. */
+      snapshotDirIgnored: boolean;
+      /** Onde o snapshot ficaria em cada local. */
+      snapshotPaths: Record<SnapshotLocation, string>;
+    }
+  | OpenError;
+
+export type OpenError = { ok: false; error: "not_git"; message: string };
+
+export type OpenResult = { ok: true; project: Project } | OpenError;
+
+export interface VisApi {
+  /** Mostra o seletor de diretório do sistema e devolve o escolhido, ou `null` se o usuário cancelar. */
+  chooseDirectory(): Promise<string | null>;
+  inspect(dir: string): Promise<InspectResult>;
+  open(request: OpenRequest): Promise<OpenResult>;
+  project(): Promise<Project | null>;
+}

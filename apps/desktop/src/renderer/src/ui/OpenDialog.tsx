@@ -1,0 +1,95 @@
+import { useState } from "react";
+import type { InspectResult, Project, SnapshotLocation } from "../../../shared/api";
+import { I } from "./icons";
+
+type Candidate = Extract<InspectResult, { ok: true }>;
+
+export function OpenDialog({
+  candidate,
+  onCancel,
+  onOpened,
+  onError,
+}: {
+  candidate: Candidate;
+  onCancel: () => void;
+  onOpened: (project: Project) => void;
+  onError: (message: string) => void;
+}) {
+  const [location, setLocation] = useState<SnapshotLocation>("app");
+  const [addToGitignore, setAddToGitignore] = useState(true);
+  const [busy, setBusy] = useState(false);
+
+  async function open() {
+    setBusy(true);
+    const result = await window.visconde.open({ dir: candidate.root, snapshotLocation: location, addToGitignore });
+    if (result.ok) onOpened(result.project);
+    else onError(result.message);
+  }
+
+  return (
+    <div className="overlay" onMouseDown={(e) => e.target === e.currentTarget && onCancel()}>
+      <div className="dialog" role="dialog" aria-labelledby="open-dialog-title">
+        <div className="dialog-head">
+          <h2 id="open-dialog-title">
+            <I.folder /> Abrir repositório
+          </h2>
+          <p>
+            <code>{candidate.root}</code>
+          </p>
+        </div>
+        <div className="dialog-body">
+          <div className="field" role="radiogroup" aria-label="Onde guardar o snapshot">
+            <span>Onde guardar o snapshot</span>
+            <label className={`choice${location === "app" ? " on" : ""}`}>
+              <input type="radio" name="snapshot" checked={location === "app"} onChange={() => setLocation("app")} />
+              <span>
+                <b>Diretório do Visconde</b> <span className="chip">padrão</span>
+                <div className="faint mono" style={{ fontSize: 11.5 }}>
+                  {candidate.snapshotPaths.app}
+                </div>
+                <div className="muted" style={{ fontSize: 12 }}>
+                  Fica só nesta máquina. Não toca no repositório.
+                </div>
+              </span>
+            </label>
+            <label className={`choice${location === "repo" ? " on" : ""}`}>
+              <input type="radio" name="snapshot" checked={location === "repo"} onChange={() => setLocation("repo")} />
+              <span>
+                <b>
+                  Dentro do repositório, em <code>.visconde/</code>
+                </b>
+                <div className="faint mono" style={{ fontSize: 11.5 }}>
+                  {candidate.snapshotPaths.repo}
+                </div>
+                <div className="muted" style={{ fontSize: 12 }}>
+                  Pode ser commitado e compartilhado.
+                </div>
+              </span>
+            </label>
+          </div>
+          {location === "repo" &&
+            (candidate.snapshotDirIgnored ? (
+              <div className="callout">
+                <code>.visconde/</code> já é ignorado pelo Git neste repositório.
+              </div>
+            ) : (
+              <label className="row">
+                <input type="checkbox" checked={addToGitignore} onChange={(e) => setAddToGitignore(e.target.checked)} />
+                <span>
+                  Incluir <code>.visconde/</code> no <code>.gitignore</code>
+                </span>
+              </label>
+            ))}
+        </div>
+        <div className="dialog-foot">
+          <button className="btn ghost" onClick={onCancel}>
+            Cancelar
+          </button>
+          <button className="btn primary" disabled={busy} onClick={open}>
+            Abrir
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}

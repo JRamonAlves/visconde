@@ -40,7 +40,7 @@ describe("abrir repositório", () => {
     await mkdir(dir);
     const core = createCore({ appDataDir });
 
-    const result = await core.open({ dir, snapshotLocation: "app", addToGitignore: false });
+    const result = await core.open({ dir, snapshotLocation: "app" });
 
     expect(result).toMatchObject({ ok: false, error: "not_git" });
     expect(core.project()).toBeNull();
@@ -51,7 +51,7 @@ describe("abrir repositório", () => {
     await mkdir(join(dir, "src", "pedidos"), { recursive: true });
     const core = createCore({ appDataDir });
 
-    await core.open({ dir: join(dir, "src", "pedidos"), snapshotLocation: "app", addToGitignore: false });
+    await core.open({ dir: join(dir, "src", "pedidos"), snapshotLocation: "app" });
 
     expect(core.project()).toMatchObject({ name: "loja", root: dir });
   });
@@ -60,7 +60,7 @@ describe("abrir repositório", () => {
     const dir = await gitRepo("loja ");
     const core = createCore({ appDataDir });
 
-    const result = await core.open({ dir, snapshotLocation: "app", addToGitignore: false });
+    const result = await core.open({ dir, snapshotLocation: "app" });
 
     expect(result).toMatchObject({ ok: true, project: { name: "loja ", root: dir } });
   });
@@ -79,13 +79,13 @@ describe("abrir repositório", () => {
     const dir = await gitRepo("loja");
     const core = createCore({ appDataDir });
 
-    const result = await core.open({ dir, snapshotLocation: "app", addToGitignore: false });
+    const result = await core.open({ dir, snapshotLocation: "app" });
 
     expect(result.ok).toBe(true);
-    const project = core.project()!;
+    const project = core.project();
     expect(project).toMatchObject({ name: "loja", root: dir, snapshotLocation: "app" });
-    expect(project.snapshotPath.startsWith(appDataDir + "/")).toBe(true);
-    expect(project.snapshotPath.endsWith("/snapshot.json")).toBe(true);
+    expect(project?.snapshotPath.startsWith(appDataDir + "/")).toBe(true);
+    expect(project?.snapshotPath.endsWith("/snapshot.json")).toBe(true);
   });
 
   it("dá a cada repositório o seu snapshot no diretório de dados, estável entre aberturas", async () => {
@@ -93,7 +93,7 @@ describe("abrir repositório", () => {
     const b = await gitRepo("b/loja");
 
     const pathOf = async (dir: string) => {
-      const result = await createCore({ appDataDir }).open({ dir, snapshotLocation: "app", addToGitignore: false });
+      const result = await createCore({ appDataDir }).open({ dir, snapshotLocation: "app" });
       return result.ok ? result.project.snapshotPath : null;
     };
 
@@ -107,7 +107,7 @@ describe("abrir repositório", () => {
 
     await core.open({ dir, snapshotLocation: "repo", addToGitignore: false });
 
-    expect(core.project()!.snapshotPath).toBe(join(dir, ".visconde", "snapshot.json"));
+    expect(core.project()?.snapshotPath).toBe(join(dir, ".visconde", "snapshot.json"));
     await expect(readFile(join(dir, ".gitignore"), "utf8")).rejects.toThrow();
   });
 
@@ -194,7 +194,7 @@ describe("inspecionar diretório antes de abrir", () => {
     const core = createCore({ appDataDir });
 
     const inspected = await core.inspect(dir);
-    const inApp = await core.open({ dir, snapshotLocation: "app", addToGitignore: false });
+    const inApp = await core.open({ dir, snapshotLocation: "app" });
     const inRepo = await core.open({ dir, snapshotLocation: "repo", addToGitignore: false });
 
     expect(inspected.ok && inspected.snapshotPaths).toEqual({
@@ -235,7 +235,7 @@ describe("falhas do git", () => {
     const core = createCore({ appDataDir });
 
     expect(await core.inspect(dir)).toMatchObject({ ok: false, error: "git_missing" });
-    expect(await core.open({ dir, snapshotLocation: "app", addToGitignore: false })).toMatchObject({ ok: false, error: "git_missing" });
+    expect(await core.open({ dir, snapshotLocation: "app" })).toMatchObject({ ok: false, error: "git_missing" });
     expect(core.project()).toBeNull();
   });
 });

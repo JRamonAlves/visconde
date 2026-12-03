@@ -1,3 +1,6 @@
+/*
+ * Preload: expõe ao renderer a {@link VisApi} em `window.visconde`, cada método como uma chamada IPC.
+ */
 import { contextBridge, ipcRenderer } from "electron";
 import type { VisApi } from "../shared/api";
 

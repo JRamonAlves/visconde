@@ -1,6 +1,15 @@
 import { I, Logo } from "./icons";
 
-export function Welcome({ error, onOpen }: { error: string | null; onOpen: () => void }) {
+/** Props de {@link Welcome}. */
+export interface WelcomeProps {
+  /** Mensagem da última tentativa de abrir que falhou, ou `null`. */
+  error: string | null;
+  /** Chamado quando o usuário pede para abrir um repositório. */
+  onOpen: () => void;
+}
+
+/** Tela inicial, antes de haver um projeto aberto. */
+export function Welcome({ error, onOpen }: WelcomeProps) {
   return (
     <div className="welcome">
       <div className="welcome-inner">

@@ -1,18 +1,24 @@
 import { useState } from "react";
-import type { Project, RepositoryCandidate, SnapshotLocation } from "../../../shared/api";
+import type { OpenRequest, Project, RepositoryCandidate, SnapshotLocation } from "../../../shared/api";
 import { I } from "./icons";
 
-export function OpenDialog({
-  candidate,
-  onCancel,
-  onOpened,
-  onError,
-}: {
+/** Props de {@link OpenDialog}. */
+export interface OpenDialogProps {
+  /** Repositório inspecionado que o usuário está abrindo. */
   candidate: RepositoryCandidate;
+  /** Chamado quando o usuário desiste de abrir. */
   onCancel: () => void;
+  /** Chamado com o projeto depois que o main process o abriu. */
   onOpened: (project: Project) => void;
+  /** Chamado com uma mensagem para o usuário quando a abertura falha. */
   onError: (message: string) => void;
-}) {
+}
+
+/**
+ * Diálogo de abertura de um repositório: o usuário escolhe onde guardar o snapshot e, se for dentro
+ * do repositório, se `.visconde/` entra no `.gitignore`.
+ */
+export function OpenDialog({ candidate, onCancel, onOpened, onError }: OpenDialogProps) {
   const [location, setLocation] = useState<SnapshotLocation>("app");
   const [addToGitignore, setAddToGitignore] = useState(true);
   const [busy, setBusy] = useState(false);
@@ -20,7 +26,9 @@ export function OpenDialog({
   async function open() {
     setBusy(true);
     try {
-      const result = await window.visconde.open({ dir: candidate.root, snapshotLocation: location, addToGitignore });
+      const dir = candidate.root;
+      const request: OpenRequest = location === "repo" ? { dir, snapshotLocation: "repo", addToGitignore } : { dir, snapshotLocation: "app" };
+      const result = await window.visconde.open(request);
       if (result.ok) onOpened(result.project);
       else onError(result.message);
     } catch (error) {

@@ -4,6 +4,12 @@ import { OpenDialog } from "./ui/OpenDialog";
 import { ProjectScreen } from "./ui/ProjectScreen";
 import { Welcome } from "./ui/Welcome";
 
+/**
+ * Raiz da interface: a tela inicial ou a do projeto aberto, e o diálogo de abertura por cima.
+ *
+ * @remarks
+ * O projeto aberto pertence ao main process; a interface só o espelha.
+ */
 export function App() {
   const [project, setProject] = useState<Project | null>(null);
   const [candidate, setCandidate] = useState<RepositoryCandidate | null>(null);
@@ -13,6 +19,7 @@ export function App() {
     void window.visconde.project().then(setProject);
   }, []);
 
+  /** Pede um diretório ao usuário e, se for um repositório Git, abre o diálogo de abertura. */
   async function chooseRepository() {
     const dir = await window.visconde.chooseDirectory();
     if (!dir) return;

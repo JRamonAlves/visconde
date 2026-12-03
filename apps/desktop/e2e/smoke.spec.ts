@@ -28,7 +28,7 @@ async function launch() {
 /** Responde ao seletor de diretório do sistema no lugar do usuário. */
 async function willChoose(dir: string) {
   await app.evaluate(({ dialog }, chosen) => {
-    dialog.showOpenDialog = (async () => ({ canceled: false, filePaths: [chosen] })) as typeof dialog.showOpenDialog;
+    dialog.showOpenDialog = async () => ({ canceled: false, filePaths: [chosen] });
   }, dir);
 }
 

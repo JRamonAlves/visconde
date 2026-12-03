@@ -1,8 +1,19 @@
 import type { Project } from "../../../shared/api";
 import { I, Logo } from "./icons";
 
-// Tela do projeto. Não há árvore de arquivos (ADR-0004): o mapa é o caminho de entrada.
-export function ProjectScreen({ project }: { project: Project }) {
+/** Props de {@link ProjectScreen}. */
+export interface ProjectScreenProps {
+  /** Projeto aberto. */
+  project: Project;
+}
+
+/**
+ * Tela do projeto aberto.
+ *
+ * @remarks
+ * Não há árvore de arquivos (ADR-0004): o mapa é o caminho de entrada no código.
+ */
+export function ProjectScreen({ project }: ProjectScreenProps) {
   return (
     <>
       <header className="titlebar">

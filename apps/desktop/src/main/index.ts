@@ -1,7 +1,10 @@
-import { BrowserWindow, app, dialog, ipcMain } from "electron";
+/*
+ * Entrada do main process: cria a janela e liga o IPC ao núcleo ({@link createCore}).
+ */
+import { BrowserWindow, app, dialog, ipcMain, type OpenDialogOptions } from "electron";
 import { join } from "node:path";
-import type { OpenRequest } from "../shared/api";
 import { createCore } from "./core";
+import { parseDir, parseOpenRequest } from "./requests";
 
 // Diretório de dados do Visconde (ADR-0038): ~/.config/Visconde no Linux e
 // ~/Library/Application Support/Visconde no macOS. Os testes apontam para um diretório temporário.
@@ -12,14 +15,24 @@ const core = createCore({ appDataDir: app.getPath("userData") });
 
 ipcMain.handle("vis:chooseDirectory", async (event) => {
   const window = BrowserWindow.fromWebContents(event.sender);
-  const options = { title: "Abrir repositório", properties: ["openDirectory" as const] };
+  const options: OpenDialogOptions = { title: "Abrir repositório", properties: ["openDirectory"] };
   const result = window ? await dialog.showOpenDialog(window, options) : await dialog.showOpenDialog(options);
   return result.canceled ? null : (result.filePaths[0] ?? null);
 });
-ipcMain.handle("vis:inspect", (_event, dir: string) => core.inspect(dir));
-ipcMain.handle("vis:open", (_event, request: OpenRequest) => core.open(request));
+// O que chega do renderer é validado aqui, antes de chegar ao núcleo.
+ipcMain.handle("vis:inspect", (_event, value: unknown) => {
+  const dir = parseDir(value);
+  if (dir === null) throw new Error("vis:inspect: diretório inválido");
+  return core.inspect(dir);
+});
+ipcMain.handle("vis:open", (_event, value: unknown) => {
+  const request = parseOpenRequest(value);
+  if (request === null) throw new Error("vis:open: pedido inválido");
+  return core.open(request);
+});
 ipcMain.handle("vis:project", () => core.project());
 
+/** Cria a janela principal, que só mostra a interface do Visconde. */
 function createWindow(): void {
   const window = new BrowserWindow({
     width: 1280,

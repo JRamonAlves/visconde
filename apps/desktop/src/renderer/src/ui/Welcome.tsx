@@ -1,14 +1,14 @@
 import { I, Logo } from "./icons";
 
-/** Props de {@link Welcome}. */
+/** Props for {@link Welcome}. */
 export interface WelcomeProps {
-  /** Mensagem da última tentativa de abrir que falhou, ou `null`. */
+  /** Message from the last failed attempt to open, or `null`. */
   error: string | null;
-  /** Chamado quando o usuário pede para abrir um repositório. */
+  /** Called when the user asks to open a repository. */
   onOpen: () => void;
 }
 
-/** Tela inicial, antes de haver um projeto aberto. */
+/** Start screen, before any project is open. */
 export function Welcome({ error, onOpen }: WelcomeProps) {
   return (
     <div className="welcome">
@@ -17,12 +17,12 @@ export function Welcome({ error, onOpen }: WelcomeProps) {
           <Logo className="logo" />
           <div>
             <h1>Visconde</h1>
-            <p>Um agente de código, com a sua assinatura, lê o repositório e o apresenta como um mapa navegável de comportamentos, relações e código.</p>
+            <p>A coding agent, on your own subscription, reads the repository and presents it as a navigable map of behaviors, relations and code.</p>
           </div>
         </div>
         <div className="card welcome-card">
           <h3>
-            <I.folder /> Repositório
+            <I.folder /> Repository
           </h3>
           {error && (
             <div className="callout danger" role="alert">
@@ -31,11 +31,11 @@ export function Welcome({ error, onOpen }: WelcomeProps) {
           )}
           <div>
             <button className="btn primary" onClick={onOpen}>
-              Abrir repositório…
+              Open repository…
             </button>
           </div>
           <div className="faint" style={{ fontSize: 12 }}>
-            Um repositório Git por projeto. TypeScript e TSX primeiro.
+            One Git repository per project. TypeScript and TSX first.
           </div>
         </div>
       </div>

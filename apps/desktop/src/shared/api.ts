@@ -1,109 +1,110 @@
 /*
- * Contrato entre o renderer e o main process. O main process é dono do projeto aberto; o renderer
- * só pede, pela API que o preload expõe em `window.visconde`.
+ * Contract between the renderer and the main process. The main process owns the open project; the
+ * renderer only asks, through the API the preload exposes as `window.visconde`.
  */
 
 /**
- * Onde o snapshot do projeto fica guardado.
+ * Where the project's snapshot is stored.
  *
  * @remarks
- * `"app"` é o diretório de dados do Visconde, só nesta máquina (ADR-0038). `"repo"` é a pasta
- * `.visconde/` dentro do repositório, que pode ser commitada (ADR-0033).
+ * `"app"` is Visconde's data directory, on this machine only (ADR-0038). `"repo"` is the
+ * `.visconde/` folder inside the repository, which can be committed (ADR-0033).
  */
 export type SnapshotLocation = "app" | "repo";
 
 /**
- * Pedido para abrir um repositório como projeto.
+ * Request to open a repository as a project.
  *
  * @remarks
- * A escolha sobre o `.gitignore` só existe quando o snapshot fica dentro do repositório.
+ * The `.gitignore` choice only exists when the snapshot lives inside the repository.
  */
 export type OpenRequest =
   | {
-      /** Diretório escolhido pelo usuário; pode ser uma subpasta do repositório. */
+      /** Directory chosen by the user; may be a subfolder of the repository. */
       dir: string;
       snapshotLocation: "app";
     }
   | {
-      /** Diretório escolhido pelo usuário; pode ser uma subpasta do repositório. */
+      /** Directory chosen by the user; may be a subfolder of the repository. */
       dir: string;
       snapshotLocation: "repo";
-      /** Incluir `.visconde/` no `.gitignore` da raiz, se ainda não for ignorado. */
+      /** Add `.visconde/` to the root `.gitignore`, unless it is already ignored. */
       addToGitignore: boolean;
     };
 
-/** Repositório aberto no Visconde. */
+/** A repository open in Visconde. */
 export interface Project {
-  /** Nome da pasta raiz do repositório. */
+  /** Name of the repository's root folder. */
   name: string;
-  /** Caminho absoluto da raiz do repositório Git. */
+  /** Absolute path of the Git repository root. */
   root: string;
-  /** Onde o usuário escolheu guardar o snapshot. */
+  /** Where the user chose to store the snapshot. */
   snapshotLocation: SnapshotLocation;
-  /** Caminho absoluto do arquivo de snapshot. */
+  /** Absolute path of the snapshot file. */
   snapshotPath: string;
 }
 
 /**
- * Repositório Git que passou na inspeção e espera o usuário escolher onde guardar o snapshot.
+ * A Git repository that passed inspection and is waiting for the user to choose where to store
+ * the snapshot.
  */
 export interface RepositoryCandidate {
   ok: true;
-  /** Caminho absoluto da raiz do repositório Git que contém o diretório escolhido. */
+  /** Absolute path of the root of the Git repository containing the chosen directory. */
   root: string;
-  /** Nome da pasta raiz do repositório. */
+  /** Name of the repository's root folder. */
   name: string;
-  /** `.visconde/` já é ignorado pelo Git, e não há o que oferecer no `.gitignore`. */
+  /** Git already ignores `.visconde/`, so there is nothing to offer for `.gitignore`. */
   snapshotDirIgnored: boolean;
-  /** Onde o snapshot ficaria em cada local, para o usuário ver antes de escolher. */
+  /** Where the snapshot would live in each location, shown to the user before they choose. */
   snapshotPaths: Record<SnapshotLocation, string>;
 }
 
-/** Motivo de um diretório não ter sido inspecionado ou aberto. */
+/** Why a directory could not be inspected or opened. */
 export interface OpenError {
   ok: false;
   /**
-   * Tipo da falha.
+   * Kind of failure.
    *
    * @remarks
-   * - `not_git`: o diretório não está num repositório Git.
-   * - `git_missing`: o Git não está instalado ou não está no `PATH`.
-   * - `git_failed`: o Git recusou o diretório por outro motivo; a mensagem traz o texto do Git.
-   * - `gitignore_failed`: o usuário pediu para incluir `.visconde/` no `.gitignore` e não foi possível.
+   * - `not_git`: the directory is not inside a Git repository.
+   * - `git_missing`: Git is not installed or not on `PATH`.
+   * - `git_failed`: Git rejected the directory for another reason; the message carries Git's text.
+   * - `gitignore_failed`: the user asked to add `.visconde/` to `.gitignore` and it could not be done.
    */
   error: "not_git" | "git_missing" | "git_failed" | "gitignore_failed";
-  /** Texto em português para mostrar ao usuário. */
+  /** Text to show the user. */
   message: string;
 }
 
-/** Resultado de {@link VisApi.inspect}. */
+/** Result of {@link VisApi.inspect}. */
 export type InspectResult = RepositoryCandidate | OpenError;
 
-/** Resultado de {@link VisApi.open}. */
+/** Result of {@link VisApi.open}. */
 export type OpenResult = { ok: true; project: Project } | OpenError;
 
-/** API que o preload expõe ao renderer em `window.visconde`. */
+/** API the preload exposes to the renderer as `window.visconde`. */
 export interface VisApi {
   /**
-   * Mostra o seletor de diretório do sistema.
+   * Shows the system directory picker.
    *
-   * @returns O diretório escolhido, ou `null` se o usuário cancelar.
+   * @returns The chosen directory, or `null` if the user cancels.
    */
   chooseDirectory(): Promise<string | null>;
   /**
-   * Descobre o repositório Git que contém `dir`, sem abri-lo nem escrever nada.
+   * Finds the Git repository containing `dir`, without opening it or writing anything.
    *
-   * @param dir - Diretório escolhido pelo usuário.
+   * @param dir - Directory chosen by the user.
    */
   inspect(dir: string): Promise<InspectResult>;
   /**
-   * Abre o repositório como projeto e, se pedido, inclui `.visconde/` no `.gitignore`.
+   * Opens the repository as a project and, if asked, adds `.visconde/` to `.gitignore`.
    *
-   * @param request - Diretório e escolhas do usuário sobre o snapshot.
+   * @param request - Directory and the user's snapshot choices.
    */
   open(request: OpenRequest): Promise<OpenResult>;
   /**
-   * @returns O projeto aberto, ou `null` se nenhum foi aberto ainda.
+   * @returns The open project, or `null` if none has been opened yet.
    */
   project(): Promise<Project | null>;
 }

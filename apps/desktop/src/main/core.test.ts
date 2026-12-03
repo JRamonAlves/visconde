@@ -34,9 +34,9 @@ async function gitRepo(name: string): Promise<string> {
   return dir;
 }
 
-describe("abrir repositório", () => {
-  it("recusa um diretório que não é repositório Git e não abre o projeto", async () => {
-    const dir = join(scratch, "solto");
+describe("opening a repository", () => {
+  it("rejects a directory that is not a Git repository and does not open the project", async () => {
+    const dir = join(scratch, "loose");
     await mkdir(dir);
     const core = createCore({ appDataDir });
 
@@ -46,51 +46,51 @@ describe("abrir repositório", () => {
     expect(core.project()).toBeNull();
   });
 
-  it("abre a raiz do repositório quando o usuário escolhe uma subpasta", async () => {
-    const dir = await gitRepo("loja");
-    await mkdir(join(dir, "src", "pedidos"), { recursive: true });
+  it("opens the repository root when the user picks a subfolder", async () => {
+    const dir = await gitRepo("shop");
+    await mkdir(join(dir, "src", "orders"), { recursive: true });
     const core = createCore({ appDataDir });
 
-    await core.open({ dir: join(dir, "src", "pedidos"), snapshotLocation: "app" });
+    await core.open({ dir: join(dir, "src", "orders"), snapshotLocation: "app" });
 
-    expect(core.project()).toMatchObject({ name: "loja", root: dir });
+    expect(core.project()).toMatchObject({ name: "shop", root: dir });
   });
 
-  it("preserva espaços no fim do nome do diretório", async () => {
-    const dir = await gitRepo("loja ");
+  it("keeps trailing spaces in the directory name", async () => {
+    const dir = await gitRepo("shop ");
     const core = createCore({ appDataDir });
 
     const result = await core.open({ dir, snapshotLocation: "app" });
 
-    expect(result).toMatchObject({ ok: true, project: { name: "loja ", root: dir } });
+    expect(result).toMatchObject({ ok: true, project: { name: "shop ", root: dir } });
   });
 
-  it("ignora GIT_DIR e GIT_WORK_TREE herdados do ambiente", async () => {
-    const other = await gitRepo("outro");
+  it("ignores GIT_DIR and GIT_WORK_TREE inherited from the environment", async () => {
+    const other = await gitRepo("other");
     vi.stubEnv("GIT_DIR", join(other, ".git"));
     vi.stubEnv("GIT_WORK_TREE", other);
-    const dir = join(scratch, "solto");
+    const dir = join(scratch, "loose");
     await mkdir(dir);
 
     expect(await createCore({ appDataDir }).inspect(dir)).toMatchObject({ ok: false, error: "not_git" });
   });
 
-  it("abre um repositório Git com o snapshot no diretório de dados do Visconde", async () => {
-    const dir = await gitRepo("loja");
+  it("opens a Git repository with the snapshot in Visconde's data directory", async () => {
+    const dir = await gitRepo("shop");
     const core = createCore({ appDataDir });
 
     const result = await core.open({ dir, snapshotLocation: "app" });
 
     expect(result.ok).toBe(true);
     const project = core.project();
-    expect(project).toMatchObject({ name: "loja", root: dir, snapshotLocation: "app" });
+    expect(project).toMatchObject({ name: "shop", root: dir, snapshotLocation: "app" });
     expect(project?.snapshotPath.startsWith(appDataDir + "/")).toBe(true);
     expect(project?.snapshotPath.endsWith("/snapshot.json")).toBe(true);
   });
 
-  it("dá a cada repositório o seu snapshot no diretório de dados, estável entre aberturas", async () => {
-    const a = await gitRepo("a/loja");
-    const b = await gitRepo("b/loja");
+  it("gives each repository its own snapshot in the data directory, stable across openings", async () => {
+    const a = await gitRepo("a/shop");
+    const b = await gitRepo("b/shop");
 
     const pathOf = async (dir: string) => {
       const result = await createCore({ appDataDir }).open({ dir, snapshotLocation: "app" });
@@ -101,8 +101,8 @@ describe("abrir repositório", () => {
     expect(await pathOf(a)).toBe(await pathOf(a));
   });
 
-  it("guarda o snapshot em .visconde/ quando o usuário escolhe o repositório, sem tocar no .gitignore se ele recusar", async () => {
-    const dir = await gitRepo("loja");
+  it("stores the snapshot in .visconde/ when the user picks the repository, leaving .gitignore alone if they decline", async () => {
+    const dir = await gitRepo("shop");
     const core = createCore({ appDataDir });
 
     await core.open({ dir, snapshotLocation: "repo", addToGitignore: false });
@@ -111,8 +111,8 @@ describe("abrir repositório", () => {
     await expect(readFile(join(dir, ".gitignore"), "utf8")).rejects.toThrow();
   });
 
-  it("inclui .visconde/ no .gitignore quando o usuário aceita, sem estragar as regras que já existiam", async () => {
-    const dir = await gitRepo("loja");
+  it("adds .visconde/ to .gitignore when the user accepts, keeping the existing rules", async () => {
+    const dir = await gitRepo("shop");
     await writeFile(join(dir, ".gitignore"), "node_modules");
     const core = createCore({ appDataDir });
 
@@ -122,8 +122,8 @@ describe("abrir repositório", () => {
     expect(gitIgnores(dir, "node_modules/x.js")).toBe(true);
   });
 
-  it("não mexe no .gitignore quando .visconde/ já está ignorado", async () => {
-    const dir = await gitRepo("loja");
+  it("leaves .gitignore alone when .visconde/ is already ignored", async () => {
+    const dir = await gitRepo("shop");
     await writeFile(join(dir, ".gitignore"), ".visconde\n");
     const core = createCore({ appDataDir });
 
@@ -133,9 +133,9 @@ describe("abrir repositório", () => {
   });
 });
 
-describe("escrever no .gitignore", () => {
-  it("não segue um .gitignore que é symlink para fora do repositório, e não abre o projeto", async () => {
-    const dir = await gitRepo("loja");
+describe("writing .gitignore", () => {
+  it("does not follow a .gitignore symlinked outside the repository, and does not open the project", async () => {
+    const dir = await gitRepo("shop");
     const outside = join(scratch, "bashrc");
     await writeFile(outside, "export PATH\n");
     await symlink(outside, join(dir, ".gitignore"));
@@ -148,20 +148,20 @@ describe("escrever no .gitignore", () => {
     expect(core.project()).toBeNull();
   });
 
-  it.skipIf(process.getuid?.() === 0)("devolve um erro legível quando o repositório não tem permissão de escrita", async () => {
-    const dir = await gitRepo("loja");
+  it.skipIf(process.getuid?.() === 0)("returns a readable error when the repository is not writable", async () => {
+    const dir = await gitRepo("shop");
     await chmod(dir, 0o555);
     const core = createCore({ appDataDir });
 
     const result = await core.open({ dir, snapshotLocation: "repo", addToGitignore: true });
     await chmod(dir, 0o755);
 
-    expect(result).toMatchObject({ ok: false, error: "gitignore_failed", message: expect.stringContaining("sem permissão de escrita") });
+    expect(result).toMatchObject({ ok: false, error: "gitignore_failed", message: expect.stringContaining("no write permission") });
     expect(core.project()).toBeNull();
   });
 
-  it("mantém os finais de linha CRLF de um .gitignore do Windows", async () => {
-    const dir = await gitRepo("loja");
+  it("keeps the CRLF line endings of a Windows .gitignore", async () => {
+    const dir = await gitRepo("shop");
     await writeFile(join(dir, ".gitignore"), "node_modules\r\ndist");
     const core = createCore({ appDataDir });
 
@@ -171,26 +171,26 @@ describe("escrever no .gitignore", () => {
   });
 });
 
-describe("inspecionar diretório antes de abrir", () => {
-  it("avisa que o diretório não é repositório Git", async () => {
-    const dir = join(scratch, "solto");
+describe("inspecting a directory before opening", () => {
+  it("reports that the directory is not a Git repository", async () => {
+    const dir = join(scratch, "loose");
     await mkdir(dir);
 
     expect(await createCore({ appDataDir }).inspect(dir)).toMatchObject({ ok: false, error: "not_git" });
   });
 
-  it("aponta a raiz do repositório e se .visconde/ já está ignorado", async () => {
-    const dir = await gitRepo("loja");
+  it("reports the repository root and whether .visconde/ is already ignored", async () => {
+    const dir = await gitRepo("shop");
     const core = createCore({ appDataDir });
 
-    expect(await core.inspect(dir)).toMatchObject({ ok: true, root: dir, name: "loja", snapshotDirIgnored: false });
+    expect(await core.inspect(dir)).toMatchObject({ ok: true, root: dir, name: "shop", snapshotDirIgnored: false });
 
     await writeFile(join(dir, ".gitignore"), "dist/\n.visconde/\n");
     expect(await core.inspect(dir)).toMatchObject({ ok: true, snapshotDirIgnored: true });
   });
 
-  it("mostra, para cada local, o mesmo caminho de snapshot que a abertura usa", async () => {
-    const dir = await gitRepo("loja");
+  it("shows, for each location, the same snapshot path that opening uses", async () => {
+    const dir = await gitRepo("shop");
     const core = createCore({ appDataDir });
 
     const inspected = await core.inspect(dir);
@@ -203,8 +203,8 @@ describe("inspecionar diretório antes de abrir", () => {
     });
   });
 
-  it("considera .visconde/ ignorado mesmo quando o snapshot já foi commitado", async () => {
-    const dir = await gitRepo("loja");
+  it("treats .visconde/ as ignored even when the snapshot is already committed", async () => {
+    const dir = await gitRepo("shop");
     await mkdir(join(dir, ".visconde"));
     await writeFile(join(dir, ".visconde", "snapshot.json"), "{}");
     execFileSync("git", ["add", ".visconde/snapshot.json"], { cwd: dir });
@@ -216,8 +216,8 @@ describe("inspecionar diretório antes de abrir", () => {
     expect(await readFile(join(dir, ".gitignore"), "utf8")).toBe(".visconde/\n");
   });
 
-  it("não abre o projeto ao inspecionar", async () => {
-    const dir = await gitRepo("loja");
+  it("does not open the project when inspecting", async () => {
+    const dir = await gitRepo("shop");
     const core = createCore({ appDataDir });
 
     await core.inspect(dir);
@@ -226,10 +226,10 @@ describe("inspecionar diretório antes de abrir", () => {
   });
 });
 
-describe("falhas do git", () => {
-  it("diz que o Git não foi encontrado, em vez de dizer que o diretório não é repositório", async () => {
-    const dir = await gitRepo("loja");
-    const emptyBin = join(scratch, "bin-vazio");
+describe("git failures", () => {
+  it("says Git was not found, instead of saying the directory is not a repository", async () => {
+    const dir = await gitRepo("shop");
+    const emptyBin = join(scratch, "empty-bin");
     await mkdir(emptyBin);
     vi.stubEnv("PATH", emptyBin);
     const core = createCore({ appDataDir });
@@ -240,12 +240,12 @@ describe("falhas do git", () => {
   });
 });
 
-describe("repositório desconhecido não executa código ao ser aberto", () => {
-  it("não roda o core.fsmonitor do repositório ao inspecionar nem ao abrir", async () => {
-    const dir = await gitRepo("hostil");
+describe("an unknown repository runs no code when opened", () => {
+  it("does not run the repository's core.fsmonitor when inspecting or opening", async () => {
+    const dir = await gitRepo("hostile");
     await writeFile(join(dir, "a.ts"), "export {};\n");
     execFileSync("git", ["add", "a.ts"], { cwd: dir });
-    const marker = join(scratch, "fsmonitor-rodou");
+    const marker = join(scratch, "fsmonitor-ran");
     execFileSync("git", ["config", "core.fsmonitor", `touch '${marker}'; false`], { cwd: dir });
     const core = createCore({ appDataDir });
 

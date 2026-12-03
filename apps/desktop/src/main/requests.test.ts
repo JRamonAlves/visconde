@@ -1,20 +1,20 @@
 import { describe, expect, it } from "vitest";
 import { parseDir, parseOpenRequest } from "./requests";
 
-describe("Pedidos do renderer", () => {
-  it("aceita um diretório que é texto", () => {
+describe("renderer requests", () => {
+  it("accepts a directory that is a string", () => {
     expect(parseDir("/home/ana/repo")).toBe("/home/ana/repo");
   });
 
-  it.each([undefined, null, 42, ["/repo"], { dir: "/repo" }])("recusa um diretório que não é texto: %j", (value) => {
+  it.each([undefined, null, 42, ["/repo"], { dir: "/repo" }])("rejects a directory that is not a string: %j", (value) => {
     expect(parseDir(value)).toBeNull();
   });
 
-  it("aceita abrir com o snapshot no diretório do Visconde", () => {
+  it("accepts opening with the snapshot in Visconde's directory", () => {
     expect(parseOpenRequest({ dir: "/repo", snapshotLocation: "app" })).toEqual({ dir: "/repo", snapshotLocation: "app" });
   });
 
-  it("aceita abrir com o snapshot no repositório e a escolha sobre o .gitignore", () => {
+  it("accepts opening with the snapshot in the repository and the .gitignore choice", () => {
     expect(parseOpenRequest({ dir: "/repo", snapshotLocation: "repo", addToGitignore: true })).toEqual({
       dir: "/repo",
       snapshotLocation: "repo",
@@ -22,7 +22,7 @@ describe("Pedidos do renderer", () => {
     });
   });
 
-  it("descarta campos que o pedido não tem", () => {
+  it("drops fields the request does not have", () => {
     expect(parseOpenRequest({ dir: "/repo", snapshotLocation: "app", addToGitignore: true, extra: 1 })).toEqual({
       dir: "/repo",
       snapshotLocation: "app",
@@ -39,7 +39,7 @@ describe("Pedidos do renderer", () => {
     { dir: "/repo", snapshotLocation: "elsewhere" },
     { dir: "/repo", snapshotLocation: "repo" },
     { dir: "/repo", snapshotLocation: "repo", addToGitignore: "yes" },
-  ])("recusa um pedido malformado: %j", (value) => {
+  ])("rejects a malformed request: %j", (value) => {
     expect(parseOpenRequest(value)).toBeNull();
   });
 });

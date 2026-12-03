@@ -8,50 +8,50 @@ import type { InspectResult, OpenError, OpenRequest, OpenResult, Project, Snapsh
 
 const exec = promisify(execFile);
 
-/** Pasta do snapshot dentro do repositório (ADR-0033). */
+/** Snapshot folder inside the repository (ADR-0033). */
 const SNAPSHOT_DIR = ".visconde";
-/** Nome do arquivo de snapshot, nos dois locais. */
+/** Snapshot file name, in both locations. */
 const SNAPSHOT_FILE = "snapshot.json";
 
-/** Opções de {@link createCore}. */
+/** Options for {@link createCore}. */
 export interface CoreOptions {
-  /** Diretório de dados do Visconde (ADR-0038), onde ficam os snapshots fora do repositório. */
+  /** Visconde's data directory (ADR-0038), where snapshots outside the repository live. */
   appDataDir: string;
 }
 
 /**
- * Núcleo do main process: abre repositórios e guarda o projeto aberto.
+ * Main-process core: opens repositories and holds the open project.
  *
  * @remarks
- * Não depende do Electron; o Electron só liga o IPC a esta interface. Tudo o que o núcleo faz num
- * repositório desconhecido é seguro: não roda hooks nem o `core.fsmonitor` do repositório e não
- * escreve fora dele.
+ * It does not depend on Electron; Electron only wires IPC to this interface. Everything the core
+ * does in an unknown repository is safe: it runs neither the repository's hooks nor its
+ * `core.fsmonitor`, and it never writes outside the repository.
  */
 export interface Core {
   /**
-   * Descobre o repositório Git que contém `dir`, sem abri-lo nem escrever nada.
+   * Finds the Git repository containing `dir`, without opening it or writing anything.
    *
-   * @param dir - Diretório escolhido pelo usuário; pode ser uma subpasta do repositório.
-   * @returns O repositório encontrado, ou o motivo de não haver um.
+   * @param dir - Directory chosen by the user; may be a subfolder of the repository.
+   * @returns The repository found, or why there is none.
    */
   inspect(dir: string): Promise<InspectResult>;
   /**
-   * Abre o repositório que contém `request.dir` como o projeto atual.
+   * Opens the repository containing `request.dir` as the current project.
    *
-   * @param request - Diretório e escolhas do usuário sobre o snapshot.
-   * @returns O projeto aberto, ou o motivo da falha; numa falha, o projeto atual não muda.
+   * @param request - Directory and the user's snapshot choices.
+   * @returns The opened project, or why opening failed; on failure the current project is unchanged.
    */
   open(request: OpenRequest): Promise<OpenResult>;
   /**
-   * @returns O projeto aberto, ou `null` se nenhum foi aberto ainda.
+   * @returns The open project, or `null` if none has been opened yet.
    */
   project(): Project | null;
 }
 
 /**
- * Cria o núcleo do main process.
+ * Creates the main-process core.
  *
- * @param options - Onde ficam os dados do Visconde.
+ * @param options - Where Visconde keeps its data.
  */
 export function createCore({ appDataDir }: CoreOptions): Core {
   let current: Project | null = null;
@@ -84,25 +84,25 @@ export function createCore({ appDataDir }: CoreOptions): Core {
   };
 
   /**
-   * Caminho do snapshot de um repositório.
+   * Path of a repository's snapshot.
    *
    * @remarks
-   * No diretório do Visconde, a pasta do projeto leva o nome do repositório, para ser legível, e
-   * um hash da raiz, para separar repositórios de mesmo nome.
+   * In Visconde's directory, the project folder carries the repository name, to stay readable, and
+   * a hash of the root, to keep same-named repositories apart.
    */
   function snapshotPath(root: string, location: SnapshotLocation): string {
     if (location === "repo") return join(root, SNAPSHOT_DIR, SNAPSHOT_FILE);
     const id = createHash("sha256").update(root).digest("hex").slice(0, 12);
-    return join(appDataDir, "projetos", `${basename(root)}-${id}`, SNAPSHOT_FILE);
+    return join(appDataDir, "projects", `${basename(root)}-${id}`, SNAPSHOT_FILE);
   }
 }
 
 /**
- * Roda o git em `cwd`.
+ * Runs git in `cwd`.
  *
  * @remarks
- * Tira do ambiente as variáveis `GIT_*` herdadas (como `GIT_DIR`, vinda de um hook), que fariam o
- * git olhar outro repositório.
+ * Strips inherited `GIT_*` variables (such as `GIT_DIR` from a hook) from the environment, since
+ * they would point git at another repository.
  */
 function git(args: string[], cwd: string) {
   const env = Object.fromEntries(Object.entries(process.env).filter(([key]) => !key.startsWith("GIT_")));
@@ -110,37 +110,37 @@ function git(args: string[], cwd: string) {
 }
 
 /**
- * @returns A raiz do repositório Git que contém `dir`, ou o motivo de não haver uma.
+ * @returns The root of the Git repository containing `dir`, or why there is none.
  */
 async function gitRoot(dir: string): Promise<string | OpenError> {
   try {
     const { stdout } = await git(["rev-parse", "--show-toplevel"], dir);
-    // Só a quebra de linha final: espaços podem fazer parte do caminho.
+    // Only the trailing newline: spaces can be part of the path.
     return stdout.replace(/\r?\n$/, "");
   } catch (error) {
     return gitFailure(error);
   }
 }
 
-/** Traduz a falha de uma execução do git para o usuário. */
+/** Turns a failed git run into a message for the user. */
 function gitFailure(error: unknown): OpenError {
   if (errorCode(error) === "ENOENT") {
-    return { ok: false, error: "git_missing", message: "O Git não foi encontrado. Instale o Git e abra o Visconde de novo." };
+    return { ok: false, error: "git_missing", message: "Git was not found. Install Git and open Visconde again." };
   }
   const detail = gitStderr(error).trim();
   if (detail === "" || /not a git repository/i.test(detail)) {
-    return { ok: false, error: "not_git", message: "Este diretório não é um repositório Git." };
+    return { ok: false, error: "not_git", message: "This directory is not a Git repository." };
   }
-  // Por exemplo `dubious ownership` (safe.directory) ou, no macOS, o git sem as Command Line Tools.
-  return { ok: false, error: "git_failed", message: `O Git falhou neste diretório: ${detail}` };
+  // For example `dubious ownership` (safe.directory) or, on macOS, git without the Command Line Tools.
+  return { ok: false, error: "git_failed", message: `Git failed in this directory: ${detail}` };
 }
 
 /**
- * Diz se `.visconde/snapshot.json` é ignorado pelo Git no repositório.
+ * Tells whether Git ignores `.visconde/snapshot.json` in the repository.
  *
  * @remarks
- * `--no-index` não lê o índice: assim o `core.fsmonitor` do repositório não roda, e um snapshot já
- * commitado também conta como ignorado.
+ * `--no-index` skips the index, so the repository's `core.fsmonitor` never runs, and an
+ * already-committed snapshot still counts as ignored.
  */
 async function snapshotDirIgnored(root: string): Promise<boolean> {
   try {
@@ -151,59 +151,58 @@ async function snapshotDirIgnored(root: string): Promise<boolean> {
   }
 }
 
-/** Falha de {@link ignoreSnapshotDir} quando o `.gitignore` existe mas não é um arquivo comum. */
+/** Failure of {@link ignoreSnapshotDir} when `.gitignore` exists but is not a regular file. */
 class NotARegularFileError extends Error {
   readonly code = "ENOTFILE";
 }
 
 /**
- * Acrescenta `.visconde/` ao `.gitignore` da raiz, preservando o que já existe e a quebra de linha
- * do arquivo.
+ * Appends `.visconde/` to the root `.gitignore`, keeping its existing content and line endings.
  *
  * @remarks
- * Recusa um `.gitignore` que não seja um arquivo comum: um link simbólico levaria a escrita para
- * fora do repositório.
+ * Refuses a `.gitignore` that is not a regular file: a symbolic link would carry the write outside
+ * the repository.
  *
- * @returns `null` se deu certo, ou a falha para mostrar ao usuário.
+ * @returns `null` on success, or the failure to show the user.
  */
 async function ignoreSnapshotDir(root: string): Promise<OpenError | null> {
   let file: FileHandle | undefined;
   try {
     file = await open(join(root, ".gitignore"), constants.O_RDWR | constants.O_APPEND | constants.O_CREAT | constants.O_NOFOLLOW);
-    if (!(await file.stat()).isFile()) throw new NotARegularFileError("não é um arquivo comum");
+    if (!(await file.stat()).isFile()) throw new NotARegularFileError("not a regular file");
     const existing = await file.readFile("utf8");
     const eol = existing.includes("\r\n") ? "\r\n" : "\n";
     const separator = existing === "" || existing.endsWith("\n") ? "" : eol;
     await file.appendFile(`${separator}${SNAPSHOT_DIR}/${eol}`);
     return null;
   } catch (error) {
-    return { ok: false, error: "gitignore_failed", message: `Não foi possível incluir ${SNAPSHOT_DIR}/ no .gitignore: ${gitignoreReason(error)}.` };
+    return { ok: false, error: "gitignore_failed", message: `Could not add ${SNAPSHOT_DIR}/ to .gitignore: ${gitignoreReason(error)}.` };
   } finally {
     await file?.close();
   }
 }
 
-/** Explica ao usuário por que o `.gitignore` não pôde ser escrito. */
+/** Explains to the user why `.gitignore` could not be written. */
 function gitignoreReason(error: unknown): string {
   switch (errorCode(error)) {
     case "ELOOP":
     case "ENOTFILE":
-      return "o .gitignore deste repositório não é um arquivo comum (é um link simbólico ou outro tipo de arquivo)";
+      return "this repository's .gitignore is not a regular file (it is a symbolic link or another kind of file)";
     case "EACCES":
     case "EPERM":
     case "EROFS":
-      return "sem permissão de escrita no repositório";
+      return "no write permission in the repository";
     default:
       return error instanceof Error ? error.message : String(error);
   }
 }
 
-/** @returns O `code` de um erro do Node (como `"ENOENT"`), se houver. */
+/** @returns The `code` of a Node error (such as `"ENOENT"`), if any. */
 function errorCode(error: unknown): unknown {
   return typeof error === "object" && error !== null && "code" in error ? error.code : undefined;
 }
 
-/** @returns O stderr de um erro do `execFile`, ou texto vazio. */
+/** @returns The stderr of an `execFile` error, or an empty string. */
 function gitStderr(error: unknown): string {
   return typeof error === "object" && error !== null && "stderr" in error && typeof error.stderr === "string" ? error.stderr : "";
 }

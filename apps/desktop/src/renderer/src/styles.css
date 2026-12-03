@@ -1,5 +1,5 @@
-/* Sistema visual do Visconde, vindo do protótipo.
-   Tokens em :root; tema claro por [data-theme="light"]. */
+/* Visconde's visual system, from the prototype.
+   Tokens on :root; light theme via [data-theme="light"]. */
 
 :root {
   --font: "Inter", "IBM Plex Sans", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
@@ -29,14 +29,14 @@
   --info: #6fb4ff;
   --interp: #d8bf5a;
 
-  /* tipos de bloco (ADR-0027) */
-  --t-comportamento: #8a97ff;
-  --t-ponto-de-entrada: #44c2a3;
-  --t-contrato: #c58af0;
-  --t-simbolo: #6fb4ff;
-  --t-estado: #f09b55;
-  --t-externo: #9aa3b5;
-  --t-teste: #79cc74;
+  /* block types (ADR-0027) */
+  --t-behavior: #8a97ff;
+  --t-entry-point: #44c2a3;
+  --t-contract: #c58af0;
+  --t-symbol: #6fb4ff;
+  --t-state: #f09b55;
+  --t-external: #9aa3b5;
+  --t-test: #79cc74;
 
   --edge: #5d6577;
   --shadow: 0 10px 30px rgba(0, 0, 0, 0.45), 0 1px 0 rgba(255, 255, 255, 0.03) inset;
@@ -69,13 +69,13 @@
   --danger-bg: rgba(204, 61, 61, 0.09);
   --info: #2a78d1;
   --interp: #9c8410;
-  --t-comportamento: #4a57d9;
-  --t-ponto-de-entrada: #13917a;
-  --t-contrato: #8f49c2;
-  --t-simbolo: #2a78d1;
-  --t-estado: #c86a1e;
-  --t-externo: #6b7385;
-  --t-teste: #3f9a3a;
+  --t-behavior: #4a57d9;
+  --t-entry-point: #13917a;
+  --t-contract: #8f49c2;
+  --t-symbol: #2a78d1;
+  --t-state: #c86a1e;
+  --t-external: #6b7385;
+  --t-test: #3f9a3a;
   --edge: #9aa2b2;
   --shadow: 0 10px 30px rgba(20, 24, 40, 0.12), 0 1px 2px rgba(20, 24, 40, 0.06);
   --hatch: repeating-linear-gradient(135deg, rgba(20, 24, 40, 0.04) 0 6px, transparent 6px 12px);
@@ -99,7 +99,7 @@ a { color: var(--accent); }
 ::-webkit-scrollbar-thumb { background: var(--surface-3); border-radius: 10px; border: 2px solid transparent; background-clip: padding-box; }
 ::-webkit-scrollbar-track { background: transparent; }
 
-/* ---------- primitivos ---------- */
+/* ---------- primitives ---------- */
 
 .btn {
   display: inline-flex; align-items: center; gap: 6px;
@@ -160,7 +160,7 @@ textarea.input { height: auto; padding: 8px 9px; resize: vertical; min-height: 7
   background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
 }
 
-/* ---------- janela ---------- */
+/* ---------- window ---------- */
 
 .app { height: 100%; display: flex; flex-direction: column; }
 
@@ -194,7 +194,7 @@ textarea.input { height: auto; padding: 8px 9px; resize: vertical; min-height: 7
 .center { flex: 1; min-width: 0; display: flex; flex-direction: column; }
 .canvas-wrap { flex: 1; min-height: 0; position: relative; background: var(--bg-canvas); }
 
-/* ---------- mapa vazio ---------- */
+/* ---------- empty map ---------- */
 
 .empty-map {
   position: absolute; inset: 0; display: grid; place-items: center; z-index: 3; pointer-events: none;
@@ -228,7 +228,7 @@ textarea.input { height: auto; padding: 8px 9px; resize: vertical; min-height: 7
 .choice.on { border-color: var(--accent); background: var(--accent-bg); }
 .choice input { margin-top: 3px; accent-color: var(--accent); }
 
-/* ---------- boas-vindas ---------- */
+/* ---------- welcome ---------- */
 .welcome { flex: 1; overflow-y: auto; display: flex; justify-content: center; padding: 48px 24px; background:
   radial-gradient(1200px 500px at 50% -10%, var(--accent-bg), transparent 70%), var(--bg); }
 .welcome-inner { width: min(860px, 100%); display: flex; flex-direction: column; gap: 22px; }

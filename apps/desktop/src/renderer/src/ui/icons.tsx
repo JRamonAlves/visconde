@@ -1,17 +1,17 @@
 import type { ReactNode } from "react";
 
 /*
- * Ícones do protótipo (traço 1.6, grade de 16px). Entram aqui conforme a interface precisa deles.
+ * Icons from the prototype (1.6 stroke, 16px grid). They are added as the interface needs them.
  */
 
-/** Props de um ícone de {@link I}. */
+/** Props for an icon in {@link I}. */
 export interface IconProps {
-  /** Lado do ícone, em pixels. */
+  /** Icon side, in pixels. */
   size?: number;
   className?: string;
 }
 
-/** Cria um componente de ícone a partir do desenho em grade de 16px. */
+/** Creates an icon component from a drawing on the 16px grid. */
 const svg = (path: ReactNode) =>
   function Icon({ size = 15, className }: IconProps) {
     return (
@@ -22,7 +22,7 @@ const svg = (path: ReactNode) =>
   };
 
 /**
- * Ícones da interface.
+ * Interface icons.
  *
  * @example
  * ```tsx
@@ -35,12 +35,12 @@ export const I = {
   play: svg(<path d="M5 3.5v9l7-4.5z" />),
 };
 
-/** Props de {@link Logo}. */
+/** Props for {@link Logo}. */
 export interface LogoProps {
   className?: string;
 }
 
-/** Monograma do Visconde: um "V" formado por dois blocos ligados por uma relação. */
+/** Visconde monogram: a "V" formed by two blocks joined by a relation. */
 export function Logo({ className }: LogoProps) {
   return (
     <svg viewBox="0 0 32 32" className={className} aria-hidden>

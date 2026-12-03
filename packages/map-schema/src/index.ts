@@ -1,5 +1,5 @@
 /**
- * Schema e validação do mapa (ADR-0048). Preenchido no ticket #24.
+ * Map schema and validation (ADR-0048). Filled in by ticket #24.
  *
  * @packageDocumentation
  */

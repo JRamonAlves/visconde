@@ -1,24 +1,24 @@
 /*
- * Validação dos pedidos que chegam do renderer pelo IPC. O renderer mostra conteúdo derivado de
- * repositórios desconhecidos, então o main process trata o que chega dele como `unknown`.
+ * Validation of requests arriving from the renderer over IPC. The renderer shows content derived
+ * from unknown repositories, so the main process treats whatever it sends as `unknown`.
  */
 import type { OpenRequest } from "../shared/api";
 
 /**
- * Valida o diretório de um pedido do renderer.
+ * Validates the directory in a renderer request.
  *
- * @param value - Argumento recebido pelo IPC.
- * @returns O diretório, ou `null` se não for texto.
+ * @param value - Argument received over IPC.
+ * @returns The directory, or `null` if it is not a string.
  */
 export function parseDir(value: unknown): string | null {
   return typeof value === "string" ? value : null;
 }
 
 /**
- * Valida um pedido de abertura vindo do renderer.
+ * Validates an open request from the renderer.
  *
- * @param value - Argumento recebido pelo IPC.
- * @returns Um {@link OpenRequest} só com os campos conhecidos, ou `null` se o pedido estiver malformado.
+ * @param value - Argument received over IPC.
+ * @returns An {@link OpenRequest} with only the known fields, or `null` if the request is malformed.
  */
 export function parseOpenRequest(value: unknown): OpenRequest | null {
   if (typeof value !== "object" || value === null) return null;

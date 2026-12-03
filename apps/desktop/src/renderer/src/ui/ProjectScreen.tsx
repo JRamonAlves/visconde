@@ -1,17 +1,17 @@
 import type { Project } from "../../../shared/api";
 import { I, Logo } from "./icons";
 
-/** Props de {@link ProjectScreen}. */
+/** Props for {@link ProjectScreen}. */
 export interface ProjectScreenProps {
-  /** Projeto aberto. */
+  /** The open project. */
   project: Project;
 }
 
 /**
- * Tela do projeto aberto.
+ * Screen of the open project.
  *
  * @remarks
- * Não há árvore de arquivos (ADR-0004): o mapa é o caminho de entrada no código.
+ * There is no file tree (ADR-0004): the map is the way into the code.
  */
 export function ProjectScreen({ project }: ProjectScreenProps) {
   return (
@@ -35,10 +35,10 @@ export function ProjectScreen({ project }: ProjectScreenProps) {
             <div className="empty-map">
               <div className="box card">
                 <Logo className="logo" />
-                <h2>Este repositório ainda não tem mapa</h2>
-                <p>O agente lê o repositório e monta o overview: principais responsabilidades, pontos de entrada e relações, com referências ao código. O que ele não ler fica marcado como não investigado.</p>
-                <button className="btn primary lg" disabled title="A análise ainda não está disponível nesta versão.">
-                  <I.play /> Analisar código
+                <h2>This repository has no map yet</h2>
+                <p>The agent reads the repository and builds the overview: main responsibilities, entry points and relations, with code references. Whatever it does not read is marked as uninvestigated.</p>
+                <button className="btn primary lg" disabled title="Analysis is not available in this version yet.">
+                  <I.play /> Analyze code
                 </button>
               </div>
             </div>

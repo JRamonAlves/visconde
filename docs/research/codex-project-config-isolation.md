@@ -103,16 +103,16 @@ Documentation: "Use `-c` / `--config` when you need to override an arbitrary key
 
 ### Per-component mechanisms
 
-| Component | How to disable |
-|---|---|
-| Project `.codex/config.toml`, hooks and `.rules` | Keep the project without `trust_level = "trusted"`. Do not add a trust entry. |
-| AGENTS.md | Keep it loaded: do not use an explicit `untrusted`. |
-| Hooks (global) | `features.hooks = false` (key `hooks`, default `true`, `features/src/lib.rs:1402`). It also turns off the user's hooks. |
-| Plugins | `features.plugins = false`. |
-| Apps/connectors | `features.apps = false`. |
-| User MCP | `mcp_servers.<name>.enabled = false`. Servers from `~/.codex/config.toml` keep loading by default. |
-| Skills | `skills.include_instructions = false` removes the catalog block. `skills.config` disables skills by path. There is no confirmed global switch. |
-| Profiles | Since 0.134.0, `--profile` no longer reads `[profiles.name]`: "In Codex 0.134.0 and later, `--profile` no longer reads `[profiles.profile-name]` from `config.toml`". It uses `~/.codex/profile-name.config.toml`. It does not help isolate the project. |
+| Component                                        | How to disable                                                                                                                                                                                                                                           |
+| ------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Project `.codex/config.toml`, hooks and `.rules` | Keep the project without `trust_level = "trusted"`. Do not add a trust entry.                                                                                                                                                                            |
+| AGENTS.md                                        | Keep it loaded: do not use an explicit `untrusted`.                                                                                                                                                                                                      |
+| Hooks (global)                                   | `features.hooks = false` (key `hooks`, default `true`, `features/src/lib.rs:1402`). It also turns off the user's hooks.                                                                                                                                  |
+| Plugins                                          | `features.plugins = false`.                                                                                                                                                                                                                              |
+| Apps/connectors                                  | `features.apps = false`.                                                                                                                                                                                                                                 |
+| User MCP                                         | `mcp_servers.<name>.enabled = false`. Servers from `~/.codex/config.toml` keep loading by default.                                                                                                                                                       |
+| Skills                                           | `skills.include_instructions = false` removes the catalog block. `skills.config` disables skills by path. There is no confirmed global switch.                                                                                                           |
+| Profiles                                         | Since 0.134.0, `--profile` no longer reads `[profiles.name]`: "In Codex 0.134.0 and later, `--profile` no longer reads `[profiles.profile-name]` from `config.toml`". It uses `~/.codex/profile-name.config.toml`. It does not help isolate the project. |
 
 There is `ignore_project_config` in `LoaderOverrides` (`config/src/state.rs:56`): "Skip project-root discovery and all project configuration layers."
 

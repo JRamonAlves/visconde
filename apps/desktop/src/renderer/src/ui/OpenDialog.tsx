@@ -27,7 +27,8 @@ export function OpenDialog({ candidate, onCancel, onOpened, onError }: OpenDialo
     setBusy(true);
     try {
       const dir = candidate.root;
-      const request: OpenRequest = location === "repo" ? { dir, snapshotLocation: "repo", addToGitignore } : { dir, snapshotLocation: "app" };
+      const request: OpenRequest =
+        location === "repo" ? { dir, snapshotLocation: "repo", addToGitignore } : { dir, snapshotLocation: "app" };
       const result = await window.visconde.open(request);
       if (result.ok) onOpened(result.project);
       else onError(result.message);
@@ -97,7 +98,7 @@ export function OpenDialog({ candidate, onCancel, onOpened, onError }: OpenDialo
           <button className="btn ghost" disabled={busy} onClick={onCancel}>
             Cancel
           </button>
-          <button className="btn primary" disabled={busy} onClick={open}>
+          <button className="btn primary" disabled={busy} onClick={() => void open()}>
             Open
           </button>
         </div>

@@ -5,7 +5,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 
 let scratch: string;
-let app: ElectronApplication;
+let app: ElectronApplication | undefined;
 
 test.beforeEach(async () => {
   scratch = await realpath(await mkdtemp(join(tmpdir(), "visconde-e2e-")));
@@ -17,18 +17,20 @@ test.afterEach(async () => {
 });
 
 async function launch() {
-  app = await electron.launch({
+  const launched = await electron.launch({
     // On Linux, runs without a display server (CI and terminals without DISPLAY).
     args: [...(process.platform === "linux" ? ["--ozone-platform=headless"] : []), join(import.meta.dirname, "..")],
     env: { ...process.env, VISCONDE_USER_DATA: join(scratch, "app-data") },
   });
-  return app.firstWindow();
+  app = launched;
+  return launched.firstWindow();
 }
 
 /** Answers the system directory picker on the user's behalf. */
 async function willChoose(dir: string) {
+  if (!app) throw new Error("Launch the app before answering its dialogs.");
   await app.evaluate(({ dialog }, chosen) => {
-    dialog.showOpenDialog = async () => ({ canceled: false, filePaths: [chosen] });
+    dialog.showOpenDialog = () => Promise.resolve({ canceled: false, filePaths: [chosen] });
   }, dir);
 }
 

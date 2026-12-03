@@ -75,7 +75,12 @@ export function createCore({ appDataDir }: CoreOptions): Core {
         const failure = await ignoreSnapshotDir(root);
         if (failure) return failure;
       }
-      current = { name: basename(root), root, snapshotLocation: request.snapshotLocation, snapshotPath: snapshotPath(root, request.snapshotLocation) };
+      current = {
+        name: basename(root),
+        root,
+        snapshotLocation: request.snapshotLocation,
+        snapshotPath: snapshotPath(root, request.snapshotLocation),
+      };
       return { ok: true, project: current };
     },
     project() {
@@ -168,7 +173,10 @@ class NotARegularFileError extends Error {
 async function ignoreSnapshotDir(root: string): Promise<OpenError | null> {
   let file: FileHandle | undefined;
   try {
-    file = await open(join(root, ".gitignore"), constants.O_RDWR | constants.O_APPEND | constants.O_CREAT | constants.O_NOFOLLOW);
+    file = await open(
+      join(root, ".gitignore"),
+      constants.O_RDWR | constants.O_APPEND | constants.O_CREAT | constants.O_NOFOLLOW,
+    );
     if (!(await file.stat()).isFile()) throw new NotARegularFileError("not a regular file");
     const existing = await file.readFile("utf8");
     const eol = existing.includes("\r\n") ? "\r\n" : "\n";
@@ -176,7 +184,11 @@ async function ignoreSnapshotDir(root: string): Promise<OpenError | null> {
     await file.appendFile(`${separator}${SNAPSHOT_DIR}/${eol}`);
     return null;
   } catch (error) {
-    return { ok: false, error: "gitignore_failed", message: `Could not add ${SNAPSHOT_DIR}/ to .gitignore: ${gitignoreReason(error)}.` };
+    return {
+      ok: false,
+      error: "gitignore_failed",
+      message: `Could not add ${SNAPSHOT_DIR}/ to .gitignore: ${gitignoreReason(error)}.`,
+    };
   } finally {
     await file?.close();
   }
@@ -204,5 +216,7 @@ function errorCode(error: unknown): unknown {
 
 /** @returns The stderr of an `execFile` error, or an empty string. */
 function gitStderr(error: unknown): string {
-  return typeof error === "object" && error !== null && "stderr" in error && typeof error.stderr === "string" ? error.stderr : "";
+  return typeof error === "object" && error !== null && "stderr" in error && typeof error.stderr === "string"
+    ? error.stderr
+    : "";
 }

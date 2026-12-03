@@ -9,7 +9,13 @@
   "scripts": {
     "dev": "pnpm --filter @visconde/desktop dev",
     "build": "pnpm --filter @visconde/desktop build",
+    "check": "pnpm lint && pnpm format:check && pnpm typecheck && pnpm knip && pnpm test",
+    "lint": "eslint .",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "knip": "knip",
     "test": "pnpm -r test",
+    "test:coverage": "pnpm --filter @visconde/desktop test:coverage",
     "test:e2e": "pnpm --filter @visconde/desktop test:e2e",
     "typecheck": "pnpm -r typecheck"
   },
@@ -20,8 +26,15 @@
     ]
   },
   "devDependencies": {
+    "@eslint/js": "10.0.1",
     "@types/node": "22.19.1",
+    "eslint": "10.16.0",
+    "eslint-plugin-react-hooks": "7.1.1",
+    "eslint-plugin-tsdoc": "0.5.4",
+    "globals": "17.15.0",
+    "knip": "6.51.0",
+    "prettier": "3.10.2",
     "typescript": "5.9.3",
-    "vitest": "5.1.2"
+    "typescript-eslint": "8.74.0"
   }
 }

@@ -59,4 +59,10 @@ test("abre um repositório Git e chega à tela do projeto vazia", async () => {
   await expect(window.getByRole("tree")).toHaveCount(0);
   await expect(window.getByText(join(repo, ".visconde", "snapshot.json"))).toBeVisible();
   expect(await readFile(join(repo, ".gitignore"), "utf8")).toContain(".visconde/");
+
+  // A janela não sai da interface do Visconde.
+  const url = window.url();
+  await window.evaluate("location.href = 'file:///etc/hosts'");
+  await window.waitForTimeout(300);
+  expect(window.url()).toBe(url);
 });

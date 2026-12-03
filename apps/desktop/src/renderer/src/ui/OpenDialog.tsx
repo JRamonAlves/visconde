@@ -31,7 +31,7 @@ export function OpenDialog({
   }
 
   return (
-    <div className="overlay" onMouseDown={(e) => e.target === e.currentTarget && onCancel()}>
+    <div className="overlay" onMouseDown={(e) => !busy && e.target === e.currentTarget && onCancel()}>
       <div className="dialog" role="dialog" aria-labelledby="open-dialog-title">
         <div className="dialog-head">
           <h2 id="open-dialog-title">
@@ -86,7 +86,7 @@ export function OpenDialog({
             ))}
         </div>
         <div className="dialog-foot">
-          <button className="btn ghost" onClick={onCancel}>
+          <button className="btn ghost" disabled={busy} onClick={onCancel}>
             Cancelar
           </button>
           <button className="btn primary" disabled={busy} onClick={open}>

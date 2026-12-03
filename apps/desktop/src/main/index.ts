@@ -37,6 +37,10 @@ function createWindow(): void {
     },
   });
   window.once("ready-to-show", () => window.show());
+  // A janela só mostra a interface do Visconde: nada de navegar para outra página (por exemplo,
+  // um arquivo arrastado para a janela) nem abrir janelas novas, que herdariam o preload.
+  window.webContents.on("will-navigate", (event) => event.preventDefault());
+  window.webContents.setWindowOpenHandler(() => ({ action: "deny" }));
   if (process.env.ELECTRON_RENDERER_URL) void window.loadURL(process.env.ELECTRON_RENDERER_URL);
   else void window.loadFile(join(import.meta.dirname, "../renderer/index.html"));
 }

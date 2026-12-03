@@ -34,7 +34,18 @@ export type InspectResult =
 /** Repositório Git que passou na inspeção e espera a escolha do local do snapshot. */
 export type RepositoryCandidate = Extract<InspectResult, { ok: true }>;
 
-export type OpenError = { ok: false; error: "not_git"; message: string };
+export type OpenError = {
+  ok: false;
+  /**
+   * `not_git`: o diretório não está num repositório Git.
+   * `git_missing`: o Git não está instalado ou não está no PATH.
+   * `git_failed`: o Git recusou o diretório por outro motivo (a mensagem traz o do Git).
+   * `gitignore_failed`: o usuário pediu para incluir `.visconde/` no `.gitignore` e não foi possível.
+   */
+  error: "not_git" | "git_missing" | "git_failed" | "gitignore_failed";
+  /** Texto para mostrar ao usuário. */
+  message: string;
+};
 
 export type OpenResult = { ok: true; project: Project } | OpenError;
 

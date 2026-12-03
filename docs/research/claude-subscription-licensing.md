@@ -8,12 +8,12 @@ Scope: may Visconde, an open-source Electron app, let users connect a Claude Pro
 
 ## Verdicts
 
-| Path | Verdict | One-line reason |
-| --- | --- | --- |
+| Path                                                                                                          | Verdict                                                                                                         | One-line reason                                                                                                                                                                                       |
+| ------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | 1. Agent SDK in our app with subscription auth (OAuth login, `claude setup-token`, `CLAUDE_CODE_OAUTH_TOKEN`) | Prohibited as stated. Ambiguous only if the SDK inherits an existing CLI login and we never touch a credential. | Anthropic names "agents built on the Claude Agent SDK" and says third-party developers may not offer claude.ai login or route requests through plan credentials, and may not collect or store tokens. |
-| 2. Spawn the user's own installed, logged-in `claude` CLI, our app never handles credentials | Likely allowed, not explicitly granted for third-party apps. | The legal page carves out signing in to the unmodified binary with a subscription, and lists conditions this path can meet. One preamble sentence is unclear for our case. |
-| 3. API keys only, the user's own Console key | Allowed. | Anthropic tells developers to use API keys, and the SDK is licensed under the Commercial Terms for products shipped to end users. |
-| 4. Open source vs commercial, personal use vs distribution | No document distinguishes open source from commercial. Distribution is where the restrictions bite. | The prohibitions are phrased around "third-party developers" offering something "for their products", not around license or price. |
+| 2. Spawn the user's own installed, logged-in `claude` CLI, our app never handles credentials                  | Likely allowed, not explicitly granted for third-party apps.                                                    | The legal page carves out signing in to the unmodified binary with a subscription, and lists conditions this path can meet. One preamble sentence is unclear for our case.                            |
+| 3. API keys only, the user's own Console key                                                                  | Allowed.                                                                                                        | Anthropic tells developers to use API keys, and the SDK is licensed under the Commercial Terms for products shipped to end users.                                                                     |
+| 4. Open source vs commercial, personal use vs distribution                                                    | No document distinguishes open source from commercial. Distribution is where the restrictions bite.             | The prohibitions are phrased around "third-party developers" offering something "for their products", not around license or price.                                                                    |
 
 ## Facts
 
@@ -25,7 +25,7 @@ Source: https://code.claude.com/docs/en/legal-and-compliance, section "Authentic
 
 > Developers building products or services that interact with Claude's capabilities, including those using the Agent SDK, should use API key authentication through Claude Console or a supported cloud provider. Anthropic does not permit third-party developers to offer Claude.ai login into their own applications, or to route requests through Free, Pro, or Max plan credentials on behalf of their users. Moreover, developers may not collect, store, or intermediate Claude.ai credentials or session tokens — sign-in to a Claude account must complete through Anthropic's own flow.
 
-> This does not restrict how customers provision and manage their own API keys or third-party inference provider credentials — for example, configuring an API key in a development environment, secrets manager, or machine image for use by the customer's own authorized users — provided the resulting usage is billed to the key owner under their agreement with Anthropic (or the applicable provider) and is not resold or intermediated as described above. Nor does it prevent an end user from signing in to the unmodified Claude Code binary with their own Claude subscription, including where a platform hosts Claude Code as described under *Can customers offer Claude Code in their products?* above.
+> This does not restrict how customers provision and manage their own API keys or third-party inference provider credentials — for example, configuring an API key in a development environment, secrets manager, or machine image for use by the customer's own authorized users — provided the resulting usage is billed to the key owner under their agreement with Anthropic (or the applicable provider) and is not resold or intermediated as described above. Nor does it prevent an end user from signing in to the unmodified Claude Code binary with their own Claude subscription, including where a platform hosts Claude Code as described under _Can customers offer Claude Code in their products?_ above.
 
 > Anthropic reserves the right to take measures to enforce these restrictions and may do so without prior notice.
 
@@ -388,22 +388,22 @@ Billing caution:
 
 ### 2. Comparison with the Codex app-server
 
-| Capability | Codex app-server | Claude Code CLI | Gap |
-| --- | --- | --- | --- |
-| Protocol contract | JSON-RPC over stdio, `generate-ts` and `generate-json-schema` | NDJSON with SDK types and `system/init.capabilities` | No CLI specification separate from the SDK. Pin a minimum version and test the contract. |
-| Long session | `thread/start`, `thread/resume` | `--input-format stream-json` or one process per turn with `--resume` | Equivalent. One process per turn costs startup and the MCP connection. |
-| Conversation ID | The server returns `thread.id` | We choose it with `--session-id`, and `session_id` comes back in the result | Claude is simpler. |
-| Streaming | `item/agentMessage/delta` | `stream_event` with `--include-partial-messages` | Equivalent. |
-| Interrupt | `turn/interrupt`, `status: "interrupted"` | SIGINT or `control_request` `interrupt`; SIGTERM loses the turn | Issue #94741 open. Handle a missing `result`. |
-| Per-session MCP | `-c mcp_servers...` or thread config; `required` fails the start | `--mcp-config` with `--strict-mcp-config` | The CLI carries on without the server if it fails. Read `system/init`. |
-| Read-only | OS-level read-only sandbox policy | `--tools`, `--allowedTools`, `--disallowedTools`, `dontAsk` | No OS sandbox for Read, Grep and Glob. |
-| Inherited configuration | `CODEX_HOME` and `-c` isolate | Hooks, plugins, CLAUDE.md and `.mcp.json` load by default | Requires `--setting-sources user` and `disableAllHooks`. `--bare` is ruled out. |
-| Structured output | `outputSchema` in `turn/start` | `--json-schema` on the final result | Equivalent for what we use. |
-| Approvals | Requests from the server to the client | Deny everything with `dontAsk`; `--permission-prompt-tool` or `can_use_tool` if we need them | Not needed in 0.0.1. |
-| Sign-in and account | `account/read`, `account/rateLimits/read` in the protocol | `claude auth status`, outside the protocol | No usage-limit reading in the CLI that I found. |
-| History | Threads in the user's `CODEX_HOME` | Transcripts in `~/.claude`, visible in `/resume`; `--no-session-persistence` avoids them | Decide whether Visconde writes to the user's folder. |
-| Fork | `thread/fork` | `--fork-session` with `--resume` | Equivalent. |
-| Versions | Schema generated per version | Flags require versions (MCP wait v2.1.221, interrupt receipt v2.1.205, `--permission-prompts` v2.1.259) | Define a minimum version and refuse anything below it. |
+| Capability              | Codex app-server                                                 | Claude Code CLI                                                                                         | Gap                                                                                      |
+| ----------------------- | ---------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
+| Protocol contract       | JSON-RPC over stdio, `generate-ts` and `generate-json-schema`    | NDJSON with SDK types and `system/init.capabilities`                                                    | No CLI specification separate from the SDK. Pin a minimum version and test the contract. |
+| Long session            | `thread/start`, `thread/resume`                                  | `--input-format stream-json` or one process per turn with `--resume`                                    | Equivalent. One process per turn costs startup and the MCP connection.                   |
+| Conversation ID         | The server returns `thread.id`                                   | We choose it with `--session-id`, and `session_id` comes back in the result                             | Claude is simpler.                                                                       |
+| Streaming               | `item/agentMessage/delta`                                        | `stream_event` with `--include-partial-messages`                                                        | Equivalent.                                                                              |
+| Interrupt               | `turn/interrupt`, `status: "interrupted"`                        | SIGINT or `control_request` `interrupt`; SIGTERM loses the turn                                         | Issue #94741 open. Handle a missing `result`.                                            |
+| Per-session MCP         | `-c mcp_servers...` or thread config; `required` fails the start | `--mcp-config` with `--strict-mcp-config`                                                               | The CLI carries on without the server if it fails. Read `system/init`.                   |
+| Read-only               | OS-level read-only sandbox policy                                | `--tools`, `--allowedTools`, `--disallowedTools`, `dontAsk`                                             | No OS sandbox for Read, Grep and Glob.                                                   |
+| Inherited configuration | `CODEX_HOME` and `-c` isolate                                    | Hooks, plugins, CLAUDE.md and `.mcp.json` load by default                                               | Requires `--setting-sources user` and `disableAllHooks`. `--bare` is ruled out.          |
+| Structured output       | `outputSchema` in `turn/start`                                   | `--json-schema` on the final result                                                                     | Equivalent for what we use.                                                              |
+| Approvals               | Requests from the server to the client                           | Deny everything with `dontAsk`; `--permission-prompt-tool` or `can_use_tool` if we need them            | Not needed in 0.0.1.                                                                     |
+| Sign-in and account     | `account/read`, `account/rateLimits/read` in the protocol        | `claude auth status`, outside the protocol                                                              | No usage-limit reading in the CLI that I found.                                          |
+| History                 | Threads in the user's `CODEX_HOME`                               | Transcripts in `~/.claude`, visible in `/resume`; `--no-session-persistence` avoids them                | Decide whether Visconde writes to the user's folder.                                     |
+| Fork                    | `thread/fork`                                                    | `--fork-session` with `--resume`                                                                        | Equivalent.                                                                              |
+| Versions                | Schema generated per version                                     | Flags require versions (MCP wait v2.1.221, interrupt receipt v2.1.205, `--permission-prompts` v2.1.259) | Define a minimum version and refuse anything below it.                                   |
 
 ### 3. Legal
 
@@ -413,7 +413,7 @@ Facts, from https://code.claude.com/docs/en/legal-and-compliance, retrieved on 2
 
 F1 carve-out:
 
-> Nor does it prevent an end user from signing in to the unmodified Claude Code binary with their own Claude subscription, including where a platform hosts Claude Code as described under *Can customers offer Claude Code in their products?* above.
+> Nor does it prevent an end user from signing in to the unmodified Claude Code binary with their own Claude subscription, including where a platform hosts Claude Code as described under _Can customers offer Claude Code in their products?_ above.
 
 F2 preamble:
 
@@ -435,14 +435,14 @@ F1's prohibitive restriction, which the design does not touch:
 
 Interpretation.
 
-| Design element | Relevant text | Result |
-| --- | --- | --- |
-| A binary the user installed, unmodified | "must not be modified ... installed and run as published by Anthropic" | Met. We neither bundle nor edit the binary. |
-| The user signs in through Anthropic's flow | "sign-in to a Claude account must complete through Anthropic's own flow" | Met. Visconde only tells the user to run `claude auth login`. |
-| We never touch tokens | "may not collect, store, or intermediate" credentials | Met, as long as we read neither the keychain, `.credentials.json` nor `setup-token`. |
-| Each user pays for their own usage | "billed directly to the end user" | Met. We neither resell nor pool. |
-| No sign-in method restricted | "may not remove, disable, or restrict any authentication method" | Met, as long as we use neither `--bare` nor strip authentication variables from the child's environment. |
-| Open source, free, local | No passage distinguishes these | Neutral. Reduces commercial exposure (D.4 of the Commercial Terms) but creates no permission. |
+| Design element                             | Relevant text                                                            | Result                                                                                                   |
+| ------------------------------------------ | ------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------- |
+| A binary the user installed, unmodified    | "must not be modified ... installed and run as published by Anthropic"   | Met. We neither bundle nor edit the binary.                                                              |
+| The user signs in through Anthropic's flow | "sign-in to a Claude account must complete through Anthropic's own flow" | Met. Visconde only tells the user to run `claude auth login`.                                            |
+| We never touch tokens                      | "may not collect, store, or intermediate" credentials                    | Met, as long as we read neither the keychain, `.credentials.json` nor `setup-token`.                     |
+| Each user pays for their own usage         | "billed directly to the end user"                                        | Met. We neither resell nor pool.                                                                         |
+| No sign-in method restricted               | "may not remove, disable, or restrict any authentication method"         | Met, as long as we use neither `--bare` nor strip authentication variables from the child's environment. |
+| Open source, free, local                   | No passage distinguishes these                                           | Neutral. Reduces commercial exposure (D.4 of the Commercial Terms) but creates no permission.            |
 
 #### 3.3 Two readings of the preamble
 
@@ -491,6 +491,7 @@ Interpretation.
   - https://github.com/anthropics/claude-code/issues/98912: a subscription for nonprofits in third-party tools, closed as not planned by a bot that wrote "this doesn't appear to be about Claude Code". Its text states that "subscription logins are restricted to Claude Code". That is the issue author's sentence, not an Anthropic statement.
 
   No issue carries an official answer about wrapping the CLI.
+
 - **Evidence of practice, not of permission:**
   - Issues in the same repository (for example #94430, #89859 and #91400) show the Claude Desktop app talking to the CLI through `initialize`, `control_request` and long-lived `claude` processes. This suggests the protocol exists and that Anthropic uses it in its own product. It does not prove third parties may use it.
   - T3 Code uses the SDK with the user's binary (previous section). Also practice, not permission.

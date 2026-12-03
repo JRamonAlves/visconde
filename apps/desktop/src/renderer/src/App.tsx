@@ -21,20 +21,24 @@ export function App() {
 
   /** Asks the user for a directory and, if it is a Git repository, shows the open dialog. */
   async function chooseRepository() {
-    const dir = await window.visconde.chooseDirectory();
-    if (!dir) return;
-    const inspected = await window.visconde.inspect(dir);
-    if (inspected.ok) {
-      setError(null);
-      setCandidate(inspected);
-    } else {
-      setError(`${inspected.message} (${dir})`);
+    try {
+      const dir = await window.visconde.chooseDirectory();
+      if (!dir) return;
+      const inspected = await window.visconde.inspect(dir);
+      if (inspected.ok) {
+        setError(null);
+        setCandidate(inspected);
+      } else {
+        setError(`${inspected.message} (${dir})`);
+      }
+    } catch (error) {
+      setError(error instanceof Error ? error.message : String(error));
     }
   }
 
   return (
     <div className="app">
-      {project ? <ProjectScreen project={project} /> : <Welcome error={error} onOpen={chooseRepository} />}
+      {project ? <ProjectScreen project={project} /> : <Welcome error={error} onOpen={() => void chooseRepository()} />}
       {candidate && (
         <OpenDialog
           candidate={candidate}

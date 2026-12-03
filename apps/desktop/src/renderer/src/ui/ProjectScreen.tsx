@@ -36,7 +36,10 @@ export function ProjectScreen({ project }: ProjectScreenProps) {
               <div className="box card">
                 <Logo className="logo" />
                 <h2>This repository has no map yet</h2>
-                <p>The agent reads the repository and builds the overview: main responsibilities, entry points and relations, with code references. Whatever it does not read is marked as uninvestigated.</p>
+                <p>
+                  The agent reads the repository and builds the overview: main responsibilities, entry points and
+                  relations, with code references. Whatever it does not read is marked as uninvestigated.
+                </p>
                 <button className="btn primary lg" disabled title="Analysis is not available in this version yet.">
                   <I.play /> Analyze code
                 </button>

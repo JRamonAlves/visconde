@@ -245,6 +245,7 @@ The proposals below are product decisions derived from the research, not feature
    - An empty policy must be verified, not presumed.
 
    [Example in T3][codex-mcp-off].
+
 7. **No MCP marketplace at first.** The agent can produce a structured result without our own MCP.
    - If semantic expansion needs to query a local index, add a Visconde server later, with read operations, per-project scope and a per-session credential.
    - The app writes the validated snapshot; the agent gets no tool for writing to the project.

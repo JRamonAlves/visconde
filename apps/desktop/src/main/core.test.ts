@@ -156,7 +156,8 @@ describe("writing .gitignore", () => {
     const result = await core.open({ dir, snapshotLocation: "repo", addToGitignore: true });
     await chmod(dir, 0o755);
 
-    expect(result).toMatchObject({ ok: false, error: "gitignore_failed", message: expect.stringContaining("no write permission") });
+    expect(result).toMatchObject({ ok: false, error: "gitignore_failed" });
+    expect(result.ok ? "" : result.message).toContain("no write permission");
     expect(core.project()).toBeNull();
   });
 

@@ -17,7 +17,10 @@ export function Welcome({ error, onOpen }: WelcomeProps) {
           <Logo className="logo" />
           <div>
             <h1>Visconde</h1>
-            <p>A coding agent, on your own subscription, reads the repository and presents it as a navigable map of behaviors, relations and code.</p>
+            <p>
+              A coding agent, on your own subscription, reads the repository and presents it as a navigable map of
+              behaviors, relations and code.
+            </p>
           </div>
         </div>
         <div className="card welcome-card">

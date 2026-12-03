@@ -6,13 +6,13 @@ Research done on 2026-10-25. Scope: support the design of version 0.0.1 of an El
 
 The numbers below are the file contents in **one pass over the text**, without prompts, file names, line numbering, extra tool output or agent responses. `k` means a thousand tokens. Measurements use `tiktoken 0.12.0`, encoding `o200k_base`.
 
-| Case | Source tokens in one pass | Nature of the number |
-| --- | ---: | --- |
-| Private project, 7k backend lines and 17k frontend lines, counting physical lines | Reference **187k**; planning range **150k to 270k** | Inferred from public TS/TSX samples |
-| Same project, if the 24k lines exclude comments and blank lines | Reference **212k**; planning range **180k to 320k** | Inferred with a different LOC denominator |
-| Redis 7.2.4 engine, C/H scope defined below | **1,290,281** | Exact local measurement for this corpus and tokenizer |
-| Small production code, Zustand 5.0.3, `src/` with 1,344 physical lines | **10,244** | Exact local measurement; tests and docs left out |
-| Hypothetical TS/TSX project with 4k physical lines | **20k to 40k** | Illustrative extrapolation, without measuring a 4k-line project |
+| Case                                                                              |                           Source tokens in one pass | Nature of the number                                            |
+| --------------------------------------------------------------------------------- | --------------------------------------------------: | --------------------------------------------------------------- |
+| Private project, 7k backend lines and 17k frontend lines, counting physical lines | Reference **187k**; planning range **150k to 270k** | Inferred from public TS/TSX samples                             |
+| Same project, if the 24k lines exclude comments and blank lines                   | Reference **212k**; planning range **180k to 320k** | Inferred with a different LOC denominator                       |
+| Redis 7.2.4 engine, C/H scope defined below                                       |                                       **1,290,281** | Exact local measurement for this corpus and tokenizer           |
+| Small production code, Zustand 5.0.3, `src/` with 1,344 physical lines            |                                          **10,244** | Exact local measurement; tests and docs left out                |
+| Hypothetical TS/TSX project with 4k physical lines                                |                                      **20k to 40k** | Illustrative extrapolation, without measuring a 4k-line project |
 
 For a presentation that needs a single rough number for the private project, **200k source tokens** is a useful reference. The combined range of 150k to 320k makes the doubt about how lines were counted explicit. It is neither a statistical interval nor a guarantee of fitting in a model.
 
@@ -22,12 +22,12 @@ Showing local files, highlighting syntax, navigating symbols or rendering an alr
 
 The historical versions below are reproducible samples. They do not necessarily represent current versions or dependency recommendations. Taxonomy is archived, per its README; it is still useful as a TSX text sample.
 
-| Primary source | Measured revision | Slice |
-| --- | --- | --- |
-| [NestJS](https://github.com/nestjs/nest/tree/d0fb875e23e3e6baae8537efd41d54709acade0c) | `d0fb875e23e3e6baae8537efd41d54709acade0c`, tag `v10.4.15` | `packages/core/**/*.ts` and, separately, TS/TSX files inside `sample/*/src/` |
-| [Taxonomy](https://github.com/shadcn-ui/taxonomy/tree/298a8857c7128a0d121e7f699dfd729f23b3966d) | `298a8857c7128a0d121e7f699dfd729f23b3966d` | Tracked `.tsx` and `.ts` files, counted separately |
-| [Zustand](https://github.com/pmndrs/zustand/tree/3f9127f4ebc9c846ac6ace3f502af199280ae884) | `3f9127f4ebc9c846ac6ace3f502af199280ae884`, tag `v5.0.3` | Every `.ts` in `src/`, including declarations kept in the project |
-| [Redis](https://github.com/redis/redis/tree/d2c8a4b91e8c0e6aefd1f5bc0bf582cddbe046b7) | `d2c8a4b91e8c0e6aefd1f5bc0bf582cddbe046b7`, tag `7.2.4` | `.c` and `.h` files directly in `src/`, with the exclusions below |
+| Primary source                                                                                  | Measured revision                                          | Slice                                                                        |
+| ----------------------------------------------------------------------------------------------- | ---------------------------------------------------------- | ---------------------------------------------------------------------------- |
+| [NestJS](https://github.com/nestjs/nest/tree/d0fb875e23e3e6baae8537efd41d54709acade0c)          | `d0fb875e23e3e6baae8537efd41d54709acade0c`, tag `v10.4.15` | `packages/core/**/*.ts` and, separately, TS/TSX files inside `sample/*/src/` |
+| [Taxonomy](https://github.com/shadcn-ui/taxonomy/tree/298a8857c7128a0d121e7f699dfd729f23b3966d) | `298a8857c7128a0d121e7f699dfd729f23b3966d`                 | Tracked `.tsx` and `.ts` files, counted separately                           |
+| [Zustand](https://github.com/pmndrs/zustand/tree/3f9127f4ebc9c846ac6ace3f502af199280ae884)      | `3f9127f4ebc9c846ac6ace3f502af199280ae884`, tag `v5.0.3`   | Every `.ts` in `src/`, including declarations kept in the project            |
+| [Redis](https://github.com/redis/redis/tree/d2c8a4b91e8c0e6aefd1f5bc0bf582cddbe046b7)           | `d2c8a4b91e8c0e6aefd1f5bc0bf582cddbe046b7`, tag `7.2.4`    | `.c` and `.h` files directly in `src/`, with the exclusions below            |
 
 Nest provides both internal framework code and backend examples. Taxonomy provides components, pages, layouts and routes of a Next.js app. Its TSX includes server components, interface content and inline SVG; it does not represent only code that runs in the browser. Zustand is a small library in the production slice, not a full application nor a whole repository under 5k lines counting tests and docs.
 
@@ -53,16 +53,16 @@ Additional Redis exclusions, applied literally by the script:
 
 A physical line is each LF-delimited line, including the last one if it does not end in LF. [cloc](https://github.com/AlDanial/cloc), version 2.10, splits lines into blank, comment and code. The classification is cloc's, not a semantic analysis. In every group, the sum of those three categories matches the independent physical count.
 
-| Corpus | Files | Physical lines | Blank | Comments | Code, cloc | `o200k_base` tokens | `cl100k_base` tokens |
-| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| Nest core | 172 | 13,627 | 1,302 | 871 | 11,454 | 90,343 | 89,406 |
-| Nest examples | 281 | 4,366 | 542 | 65 | 3,759 | 26,704 | 26,216 |
-| Taxonomy TSX | 94 | 6,253 | 612 | 8 | 5,633 | 51,877 | 50,672 |
-| Taxonomy TS | 31 | 1,258 | 173 | 44 | 1,041 | 7,016 | 6,952 |
-| Zustand `src/` | 15 | 1,344 | 150 | 77 | 1,117 | 10,244 | 10,147 |
-| Redis engine C/H | 131 | 131,508 | 13,599 | 31,972 | 85,937 | 1,290,281 | 1,285,028 |
-| Redis C/H including clients and tools | 139 | 144,307 | 14,556 | 33,235 | 96,516 | 1,407,985 | 1,402,187 |
-| Redis command definitions JSON | 392 | 23,626 | 2 | 0 | 23,624 | 133,092 | 133,073 |
+| Corpus                                | Files | Physical lines |  Blank | Comments | Code, cloc | `o200k_base` tokens | `cl100k_base` tokens |
+| ------------------------------------- | ----: | -------------: | -----: | -------: | ---------: | ------------------: | -------------------: |
+| Nest core                             |   172 |         13,627 |  1,302 |      871 |     11,454 |              90,343 |               89,406 |
+| Nest examples                         |   281 |          4,366 |    542 |       65 |      3,759 |              26,704 |               26,216 |
+| Taxonomy TSX                          |    94 |          6,253 |    612 |        8 |      5,633 |              51,877 |               50,672 |
+| Taxonomy TS                           |    31 |          1,258 |    173 |       44 |      1,041 |               7,016 |                6,952 |
+| Zustand `src/`                        |    15 |          1,344 |    150 |       77 |      1,117 |              10,244 |               10,147 |
+| Redis engine C/H                      |   131 |        131,508 | 13,599 |   31,972 |     85,937 |           1,290,281 |            1,285,028 |
+| Redis C/H including clients and tools |   139 |        144,307 | 14,556 |   33,235 |     96,516 |           1,407,985 |            1,402,187 |
+| Redis command definitions JSON        |   392 |         23,626 |      2 |        0 |     23,624 |             133,092 |              133,073 |
 
 The two Redis C/H rows overlap; do not add them. Engine plus JSON definitions comes to **1,423,373 tokens**. C/H with clients, tools and JSON comes to **1,541,077 tokens**. None of these totals includes the whole checkout indiscriminately.
 
@@ -74,13 +74,13 @@ I used [`tiktoken`](https://github.com/openai/tiktoken) locally, summing `len(en
 
 The ratios below use the files' full text in the numerator. The per-code-line column **still includes the tokens of the file's comments and whitespace**; only the denominator changes.
 
-| Sample | Tokens per physical line | Tokens per code line, cloc |
-| --- | ---: | ---: |
-| Backend, Nest core | 6.63 | 7.89 |
-| Backend, Nest examples | 6.12 | 7.10 |
-| Interface, Taxonomy TSX | 8.30 | 9.21 |
-| TS support, Taxonomy | 5.58 | 6.74 |
-| TS library, Zustand | 7.62 | 9.17 |
+| Sample                  | Tokens per physical line | Tokens per code line, cloc |
+| ----------------------- | -----------------------: | -------------------------: |
+| Backend, Nest core      |                     6.63 |                       7.89 |
+| Backend, Nest examples  |                     6.12 |                       7.10 |
+| Interface, Taxonomy TSX |                     8.30 |                       9.21 |
+| TS support, Taxonomy    |                     5.58 |                       6.74 |
+| TS library, Zustand     |                     7.62 |                       9.17 |
 
 Applying the exact Nest core and Taxonomy TSX averages:
 
@@ -129,12 +129,12 @@ Accumulated total T ≈ I + O
 
 None of these parameters was measured in real agent sessions.
 
-| Assumed scenario | S | f | r | H | O | Input I | Total T |
-| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| Read the whole small Zustand corpus once | 10,244 | 100% | 1 | 4,000 | 2,000 | 14,244 | 16,244 |
-| Explore part of the private project | 200,000 | 10% | 2 | 10,000 | 4,000 | 50,000 | 54,000 |
-| Broader snapshot of the private project | 200,000 | 50% | 3 | 20,000 | 8,000 | 320,000 | 328,000 |
-| Investigate one Redis subsystem | 1,290,281 | 5% | 2 | 20,000 | 6,000 | ≈ 149,028 | ≈ 155,028 |
+| Assumed scenario                         |         S |    f |   r |      H |     O |   Input I |   Total T |
+| ---------------------------------------- | --------: | ---: | --: | -----: | ----: | --------: | --------: |
+| Read the whole small Zustand corpus once |    10,244 | 100% |   1 |  4,000 | 2,000 |    14,244 |    16,244 |
+| Explore part of the private project      |   200,000 |  10% |   2 | 10,000 | 4,000 |    50,000 |    54,000 |
+| Broader snapshot of the private project  |   200,000 |  50% |   3 | 20,000 | 8,000 |   320,000 |   328,000 |
+| Investigate one Redis subsystem          | 1,290,281 |   5% |   2 | 20,000 | 6,000 | ≈ 149,028 | ≈ 155,028 |
 
 These scenarios explain the arithmetic. They do not predict duration, snapshot quality, the number of turns needed or semantic coverage. A snapshot that requires global understanding may need much more than the assumed 5% or 10%.
 
@@ -224,13 +224,13 @@ for name, (repo, paths) in groups.items():
 
 Each manifest holds `sha256  relative_path` lines, sorted by path and LF-terminated. These are the hashes of the measured manifests, for checking selection and content:
 
-| Group | Manifest SHA-256 |
-| --- | --- |
-| `nest_core` | `ebb456e5a7199e3adc14e7125ba7bccc7320570e7954bbb2f81537821077c194` |
-| `nest_samples` | `934db22fee30bf82c86ac72fff8ede35c625f4800083c405af3ec66dc648c143` |
-| `taxonomy_tsx` | `094f0763fefb559079aeed43ec01fedfe08f68f2a901f58622a1fa9ddf828c0f` |
-| `taxonomy_ts` | `9b3ed30258d1e6515c7de975b24be408985c954aa913cd081041e11dc09ba126` |
-| `zustand_src` | `613f3b91cf8df99499245c41bdd35259838ad376417fd941ba5df37eec6c5fdd` |
-| `redis_c_h` | `7a8ac5930307238e081cf85a4363fb945e8b44de0cbc456c23170e5639d8ebb1` |
-| `redis_engine` | `eff53a1b96b5ce2b114565cf895a976ce78ab6c266b1e475ffddb17918b80046` |
+| Group                 | Manifest SHA-256                                                   |
+| --------------------- | ------------------------------------------------------------------ |
+| `nest_core`           | `ebb456e5a7199e3adc14e7125ba7bccc7320570e7954bbb2f81537821077c194` |
+| `nest_samples`        | `934db22fee30bf82c86ac72fff8ede35c625f4800083c405af3ec66dc648c143` |
+| `taxonomy_tsx`        | `094f0763fefb559079aeed43ec01fedfe08f68f2a901f58622a1fa9ddf828c0f` |
+| `taxonomy_ts`         | `9b3ed30258d1e6515c7de975b24be408985c954aa913cd081041e11dc09ba126` |
+| `zustand_src`         | `613f3b91cf8df99499245c41bdd35259838ad376417fd941ba5df37eec6c5fdd` |
+| `redis_c_h`           | `7a8ac5930307238e081cf85a4363fb945e8b44de0cbc456c23170e5639d8ebb1` |
+| `redis_engine`        | `eff53a1b96b5ce2b114565cf895a976ce78ab6c266b1e475ffddb17918b80046` |
 | `redis_commands_json` | `97d8c512c7815cae2b687241fc0a3a183959cbe675830e811cbcc63e10bb5c12` |

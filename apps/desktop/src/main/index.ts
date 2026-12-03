@@ -28,6 +28,8 @@ function createWindow(): void {
     minHeight: 600,
     title: "Visconde",
     show: false,
+    // A interface tem a própria barra de título; o menu padrão do Electron só aparece com Alt.
+    autoHideMenuBar: true,
     webPreferences: {
       preload: join(import.meta.dirname, "../preload/index.cjs"),
       sandbox: true,

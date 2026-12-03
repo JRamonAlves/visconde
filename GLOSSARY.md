@@ -17,7 +17,7 @@ Análise de um bloco já presente no mapa, pedida explicitamente pelo usuário, 
 _Avoid_: Drill-down, expansão automática
 
 **Região não investigada**:
-Parte do repositório que o mapa reconhece existir, mas que o agente ainda não leu o suficiente para descrever.
+Bloco que representa uma parte do repositório que o mapa reconhece existir, mas que o agente ainda não leu o suficiente para descrever. É um estado do bloco, não um elemento à parte: quando o agente investiga a região, o bloco mantém a identidade, deixa de ser não investigado e pode ganhar blocos dentro dele.
 _Avoid_: Lacuna, parte desconhecida
 
 **Contestação**:
@@ -81,7 +81,7 @@ Snapshot cujo código analisado mudou depois da análise. Continua visível, com
 _Avoid_: Snapshot inválido
 
 **Snapshot incompleto**:
-Snapshot cuja análise parou antes do fim, por cancelamento, falha ou teto de turnos. Pode ser retomado.
+Snapshot cuja análise parou antes do fim, por cancelamento ou falha. Pode ser retomado.
 _Avoid_: Snapshot parcial
 
 **Revalidação**:

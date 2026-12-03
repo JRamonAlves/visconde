@@ -57,3 +57,5 @@ Registro das decisões do Visconde, em ordem cronológica. `presumida` indica um
 | [0051](0051-distribuicao-adiada.md) | Distribuição fica para depois da 0.0.1 | adiada |
 | [0052](0052-aprofundamento-recursivo-ate-o-codigo.md) | O aprofundamento é recursivo e termina no código; o agente marca os blocos folha | aceita |
 | [0053](0053-claude-code-unico-agente.md) | Claude Code é o único agente | aceita |
+| [0054](0054-aplicativo-calcula-a-ancora.md) | O agente indica arquivo e símbolo; o aplicativo calcula o resto da âncora | aceita |
+| [0055](0055-sem-teto-de-turnos.md) | Sem teto de turnos: o agente decide quando a análise termina | aceita |
